@@ -1,7 +1,7 @@
 {
   "name": "evalbench-web",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:demo": "playwright test --config playwright.demo.config.ts",
-    "readme:visuals": "bash ../docs/readme/src/build.sh",
+    "readme:shots": "node ../docs/readme/src/shots.mjs",
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src"
   },
@@ -46,6 +46,7 @@
     "@vitejs/plugin-react": "^6.2.1",
     "jsdom": "^31.0.0",
     "prettier": "^3.9.10",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",

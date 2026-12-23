@@ -1,11 +1,11 @@
 [project]
 name = "evalbench"
-version = "2.0.1"
-description = "A self-hosted LLM evaluation workbench: tasks and rubrics, local and API models, automatic checks, blind pairwise rating, scoreboards and regression tracking."
+version = "2.1.0"
+description = "Names the cheapest model that is good enough for your own job: automatic checks, sandboxed code, blind pairwise judging, self-hosted."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-authors = [{ name = "Ali Husain" }]
+authors = [{ name = "Ali Husain", email = "ali@gallowforge.dev" }]
 keywords = ["llm", "evaluation", "evals", "benchmark", "rlhf", "self-hosted"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -30,6 +30,8 @@ evalbench = "evalbench.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/gallowforge/evalbench"
+Demo = "https://gallowforge.github.io/evalbench/"
+Changelog = "https://github.com/gallowforge/evalbench/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.25"]

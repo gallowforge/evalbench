@@ -1,57 +1,113 @@
-<a href="https://gallowforge.github.io/evalbench/#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hero-dark-phone.webp 2.835x"><source srcset="docs/readme/hero-dark.webp 2x"><img src="docs/readme/hero-dark.webp" width="840" alt="Evalbench. Which model should do your job? The cheapest one that clears your bar, with the proof. The verdict page floats at the centre as a glass window, with its headline lifted out: Use Orion Mini. It gets 22 of 24 right for $0.12 per 1,000 answers; Nimbus Pro gets all 24, at 26× the price. Around it: blind judging on a phone, two answers side by side, the suite editor, the judging screen and the result grid. The image is a loop: the centre window turns to a new run of the support triage job, the pass rates of the five models fill in as the answers arrive, and the verdict comes back."></picture></a><a href="https://gallowforge.github.io/evalbench/#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/hero-light-phone.webp 2.835x"><source srcset="docs/readme/hero-light.webp 2x"><img src="docs/readme/hero-light.webp" width="840" alt="Evalbench. Which model should do your job? The cheapest one that clears your bar, with the proof. The verdict page floats at the centre as a glass window, with its headline lifted out: Use Orion Mini. It gets 22 of 24 right for $0.12 per 1,000 answers; Nimbus Pro gets all 24, at 26× the price. Around it: blind judging on a phone, two answers side by side, the suite editor, the judging screen and the result grid. The image is a loop: the centre window turns to a new run of the support triage job, the pass rates of the five models fill in as the answers arrive, and the verdict comes back."></picture></a>
+# Evalbench
 
-A leaderboard tells you which model is best at someone else's tasks. A few chats tell you which one sounds best. Neither tells you which model to put behind the job you actually have, or what a cheaper one would cost you in mistakes. **Evalbench answers that for your own job.** Write down what a good answer is, run the models you are considering, and it names the one to use: the cheapest model that clears your bar, with every number behind the pick on the page. When nothing clears the bar, it says that instead. It runs local models in LM Studio or Ollama and API models from Anthropic and OpenAI, starts from one compose file, keeps everything in one SQLite file, and never stores an API key.
+Evalbench names the cheapest model that is good enough for your own job, and shows the proof.
 
-<p align="center"><a href="https://gallowforge.github.io/evalbench/"><b>Try the demo</b></a> &nbsp;·&nbsp; <a href="#quickstart">Quickstart</a> &nbsp;·&nbsp; <a href="#how-it-works">How it works</a> &nbsp;·&nbsp; <a href="https://github.com/gallowforge/evalbench/releases">Releases</a></p>
+[![CI](https://img.shields.io/github/actions/workflow/status/gallowforge/evalbench/ci.yml?branch=main&label=CI&style=flat)](https://github.com/gallowforge/evalbench/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/gallowforge/evalbench?label=release&sort=semver&style=flat)](https://github.com/gallowforge/evalbench/tags)
+[![Licence](https://img.shields.io/github/license/gallowforge/evalbench?label=licence&style=flat)](LICENSE)
 
-<a href="evalbench/data/suites/support-triage.yaml#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/numbers-dark-phone.webp 2.835x"><source srcset="docs/readme/numbers-dark.webp 2x"><img src="docs/readme/numbers-dark.webp" width="840" alt="2,924 checks run in the demo workspace, 7 kinds of automatic check, 291 tests in CI, and 0 API keys stored, because keys are read from the environment." loading="lazy"></picture></a><a href="evalbench/data/suites/support-triage.yaml#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/numbers-light-phone.webp 2.835x"><source srcset="docs/readme/numbers-light.webp 2x"><img src="docs/readme/numbers-light.webp" width="840" alt="2,924 checks run in the demo workspace, 7 kinds of automatic check, 291 tests in CI, and 0 API keys stored, because keys are read from the environment." loading="lazy"></picture></a>
+<a href="https://gallowforge.github.io/evalbench/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/verdict-dark.webp">
+    <img src="docs/readme/verdict-light.webp" width="840" alt="The verdict page for the support triage job. The headline reads: Use Orion Mini. It gets 22 of 24 right for $0.12 per 1,000 answers. Nimbus Pro gets all 24, at 26 times the price. Beside it, a chart places each of five models by cost and by the share of answers it got right, with the 90% bar drawn across it and a slider that moves the bar.">
+  </picture>
+</a>
 
-<a href="evalbench/verdict.py#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/verdict-dark-phone.webp 2.835x"><source srcset="docs/readme/verdict-dark.webp 2x"><img src="docs/readme/verdict-dark.webp" width="840" alt="Set the bar, get the answer. The verdict page for the support triage job says Use Orion Mini, and the chart beside it is lifted out: every model is a dot placed by its cost and the share of answers it got right, and a line across the chart marks the 90% bar. 22 of 24 right for the pick, $0.12 per 1,000 answers, 26× the price for the most accurate model." loading="lazy"></picture></a><a href="evalbench/verdict.py#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/verdict-light-phone.webp 2.835x"><source srcset="docs/readme/verdict-light.webp 2x"><img src="docs/readme/verdict-light.webp" width="840" alt="Set the bar, get the answer. The verdict page for the support triage job says Use Orion Mini, and the chart beside it is lifted out: every model is a dot placed by its cost and the share of answers it got right, and a line across the chart marks the 90% bar. 22 of 24 right for the pick, $0.12 per 1,000 answers, 26× the price for the most accurate model." loading="lazy"></picture></a>
+**[Live demo](https://gallowforge.github.io/evalbench/)** · [Quickstart](#quickstart) · [How it works](#how-it-works) · [The statistics](docs/statistics.md) · [Changelog](CHANGELOG.md)
 
-The bar is the share of examples a model must get right. Of the models that clear it, the pick is the cheapest, or the fastest if you ask for that. In the demo's support triage job the bar is 90%: Orion Mini gets 22 of 24 right for $0.12 per 1,000 answers, and Nimbus Pro gets all 24 at 26× the price. Drag the bar to 80% and the answer becomes Atlas 70B, a local model with no API bill. Drag it to 95% and only Nimbus Pro is left. On the core battery at 95% nothing clears it, and the page says so: **No model is good enough yet**, then the closest model and how far short it is.
+A leaderboard tells you which model is best at someone else's tasks. A few chats tell you which one sounds best. Neither tells you which model to put behind the job you actually have, or what a cheaper one would cost you in mistakes.
 
-The rule is small on purpose. Every number it uses is on the page, so the pick can be checked by hand, and cost is worked out from the tokens the run really used at the prices you set.
+Evalbench answers that for your own job. You write down what a good answer is, run the models you are considering, and it names the one to use: the cheapest model that clears your bar, with every number behind the pick on the page. When nothing clears the bar, it says that instead. It runs local models in LM Studio or Ollama and API models from Anthropic and OpenAI, keeps everything in one SQLite file, and never stores an API key.
 
-<a href="web/src/pages/Verdict.tsx#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/proof-dark-phone.webp 2.835x"><source srcset="docs/readme/proof-dark.webp 2x"><img src="docs/readme/proof-dark.webp" width="840" alt="See why it is not the others. The sheet of every model, with the two that clear the bar lifted out: Nimbus Pro, 24 of 24, $3.03, clears the bar at 26× the price of the pick; Orion Mini, 22 of 24, $0.12, the pick. Below the bar line, Lyra Flash and Vega 8B with the reason each lost, and the two examples the pick gets wrong, by name. 5 models on one sheet, 2 misses of the pick by name, and 74 to 98%, where its true pass rate lies." loading="lazy"></picture></a><a href="web/src/pages/Verdict.tsx#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/proof-light-phone.webp 2.835x"><source srcset="docs/readme/proof-light.webp 2x"><img src="docs/readme/proof-light.webp" width="840" alt="See why it is not the others. The sheet of every model, with the two that clear the bar lifted out: Nimbus Pro, 24 of 24, $3.03, clears the bar at 26× the price of the pick; Orion Mini, 22 of 24, $0.12, the pick. Below the bar line, Lyra Flash and Vega 8B with the reason each lost, and the two examples the pick gets wrong, by name. 5 models on one sheet, 2 misses of the pick by name, and 74 to 98%, where its true pass rate lies." loading="lazy"></picture></a>
+## One answer, at the bar you set
+
+The bar is the share of examples a model must get right. Of the models that clear it, the pick is the cheapest, or the fastest if you ask for that. In the demo's support triage job the bar is 90%: Orion Mini gets 22 of 24 right for $0.12 per 1,000 answers, and Nimbus Pro gets all 24 at 26 times the price. Drag the bar to 80% and the answer becomes Atlas 70B, a local model with no API bill. Drag it to 95% and only Nimbus Pro is left. On the core battery at 95% nothing clears it, and the page says so: **No model is good enough yet**, then the closest model and how far short it is.
+
+The rule is small on purpose. Every number it uses is on the page, so the pick can be checked by hand. Cost is worked out from the tokens the run really used, at prices you set yourself in dollars per million tokens. Evalbench never looks a price up, and a model with no price is never called the cheapest.
+
+The five models in the demo (Nimbus Pro, Atlas 70B, Orion Mini, Lyra Flash, Vega 8B) are invented, and so are their prices. Their answers are scripted, but every check result, pass rate, cost, rating and verdict in these pictures is computed by the code that grades real runs.
+
+## Every number behind the pick
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/evidence-dark.webp">
+  <img src="docs/readme/evidence-light.webp" width="840" alt="Two sections of the verdict page. Every model: a table with one row per model, how many of 24 it got right, the cost of 1,000 answers, the median latency and a verdict. Nimbus Pro clears the bar at 26 times the price of the pick, Orion Mini is the pick, and under the bar line Atlas 70B is 1 short, Lyra Flash 2 short and Vega 8B 7 short. Before you ship it: nothing to spare, a small sample whose true pass rate could be anywhere from 74% to 98%, the cost of a million answers, and the two examples the pick gets wrong, by name.">
+</picture>
 
 - **Every model, one line each.** How many it got right, what 1,000 answers cost, its median latency, and where it stands: the pick, clears the bar, or how many short. A model that another one beats says so in words: `Atlas 70B is cheaper and more accurate`.
 - **Before you ship it.** The pick's margin (`It needs 22 of 24 and gets exactly 22`), the range its true pass rate could lie in on a sample this size (74% to 98% on 24 examples), what a million answers would cost ($116, against $3,032 for the most accurate model), and the examples it gets wrong, by name, with the check each one fails.
-- **Task by task.** One square per example and model, red for a miss. Each square opens that example with every model's answer in columns.
+- **Task by task.** One square per example and model, red for a miss. Each square opens that example with every model's answer in columns, and each check's verdict with its reason: `3 sentences (max 2)`, `expected "36", got "24"`.
 
-<a href="examples/suite-template.yaml#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/write-dark-phone.webp 2.835x"><source srcset="docs/readme/write-dark.webp 2x"><img src="docs/readme/write-dark.webp" width="840" alt="Write down what a good answer is. The suite editor for the support triage job, with one check lifted out: Avoids, Does not promise a refund, graded on the reply field of a JSON answer, with the phrases it must never say. 7 kinds of check, up to Python tests; 152 checks in the triage job; 0 routes out of the code sandbox." loading="lazy"></picture></a><a href="examples/suite-template.yaml#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/write-light-phone.webp 2.835x"><source srcset="docs/readme/write-light.webp 2x"><img src="docs/readme/write-light.webp" width="840" alt="Write down what a good answer is. The suite editor for the support triage job, with one check lifted out: Avoids, Does not promise a refund, graded on the reply field of a JSON answer, with the phrases it must never say. 7 kinds of check, up to Python tests; 152 checks in the triage job; 0 routes out of the code sandbox." loading="lazy"></picture></a>
+## Say what a good answer is, once
 
-- **Seven check types.** Exact answer (numbers compare by value, so `4.50 hours` matches `4.5`), contains, avoids, regular expression, length in words, characters, lines or sentences, JSON with required keys and values, and Python tests that run the answer's code in the sandbox.
+A suite is a YAML file of tasks. Each task carries the checks that grade it, so a run needs nobody watching.
+
+- **Seven kinds of automatic check.** `exact` (numbers compare by value, so `4.50 hours` matches `4.5`), `contains`, `not_contains`, `regex`, `length` in words, characters, lines or sentences, `json` with required keys and values, and `python`, which runs tests against the code in the answer inside the sandbox.
 - **Grade the part that matters.** A check can read the whole answer, the last line, an `Answer:` line, the first code block or the first JSON value. A text check can also grade one field of a JSON answer, so `category` must equal `billing` while `reply` stays under 60 words and never promises a refund. Reasoning blocks that some local models print (`<think>…</think>`) are removed first.
 - **The bar lives with the job.** A suite can set its own `bar`, so the triage job asks for 90% wherever it is run. Without one, the bar is 90%.
-- **Rubrics for people.** Each suite defines the dimensions judges score from 1 to 5, such as instruction following, correctness and concision. A task can override them.
+- **Rubrics for people.** Each suite defines the dimensions judges score from 1 to 5, such as accuracy, policy and tone. A task can override them.
 
-<a href="evalbench/ratings.py#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/judge-dark-phone.webp 2.835x"><source srcset="docs/readme/judge-dark.webp 2x"><img src="docs/readme/judge-dark.webp" width="840" alt="Judge what checks can&#39;t count. Two anonymous answers to a support message, A and B, each shown in its fields and scored on the rubric, with one ticked for ignoring a constraint, and the seven-stop verdict scale lifted out with the judge&#39;s red loop around B, clearly. 7 stops on the preference scale, 0 model names on screen, 239 blind verdicts in the demo." loading="lazy"></picture></a><a href="evalbench/ratings.py#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/judge-light-phone.webp 2.835x"><source srcset="docs/readme/judge-light.webp 2x"><img src="docs/readme/judge-light.webp" width="840" alt="Judge what checks can&#39;t count. Two anonymous answers to a support message, A and B, each shown in its fields and scored on the rubric, with one ticked for ignoring a constraint, and the seven-stop verdict scale lifted out with the judge&#39;s red loop around B, clearly. 7 stops on the preference scale, 0 model names on screen, 239 blind verdicts in the demo." loading="lazy"></picture></a>
+[`examples/suite-template.yaml`](examples/suite-template.yaml) uses every field and every check type, with a comment on each.
 
-Checks grade what can be counted. Tone and judgement take a person, so answers are also compared blind, two at a time.
+## Judge what checks cannot count, without knowing who wrote it
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/judge-dark.webp">
+  <img src="docs/readme/judge-light.webp" width="840" alt="The judging screen. A customer who forgot to cancel asks for a full refund. Two answers, labelled only A and B, are shown side by side in their fields. Each is scored from 1 to 5 on accuracy, policy, helpfulness and tone, and answer A is ticked for ignoring a constraint because it promises the refund. Below, the judge has circled B, clearly on a seven-stop scale and written why. No model name is on the screen.">
+</picture>
+
+Checks grade what can be counted. Tone and judgement take a person, so answers are also compared two at a time, with the sides shuffled and the names hidden.
 
 - **The questions rating platforms ask.** Score each answer from 1 to 5 on every rubric dimension, tick issues such as a factual error or an ignored constraint, choose a side on a seven-point scale, and write a justification. Confidence and time spent are recorded too.
 - **A queue that stays balanced.** The next pair is always the least-rated one, so every pair of models gets coverage. Each rater has their own queue, and skipped pairs come back last. Keys `1` to `7` choose, `S` skips, `Ctrl`+`Enter` submits.
-- **The labels come off at the end.** When your queue is done, the cards turn over: every pair you judged shows who wrote what. Never before, so it can never sway a verdict.
+- **The labels come off at the end.** The server sends a pair as two answers and nothing else, so the model names are not in the page to find. When your queue is done, the cards turn over and every pair you judged shows who wrote what.
 
-Preferences are fitted with a Bradley-Terry model and shown on an Elo-like scale with a 95% bootstrap interval, so a lead inside the noise looks like one. The result sits under the verdict in plain words: `Judges clearly prefer Nimbus Pro to Orion Mini (1,302 against 1,029)`, or, when the ranges overlap, that the ratings cannot separate the two yet.
+## A lead inside the noise is called one
 
-<a href="evalbench/stats.py#gh-dark-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/holds-dark-phone.webp 2.835x"><source srcset="docs/readme/holds-dark.webp 2x"><img src="docs/readme/holds-dark.webp" width="840" alt="Know when the answer changes. The pass rate of each model over the last three runs of the triage job, with the 90% bar dotted across and the answer on each run circled, above the list of what changed since the run before: Nimbus Pro now passes Two problems, one blocking; Orion Mini now fails it; Vega 8B now fails Praise for the dashboard; Lyra Flash now passes Polite, but locked out. 3 runs in a row with the same pick, 4 examples that changed since last time, 1 flag to fail CI with no pick." loading="lazy"></picture></a><a href="evalbench/stats.py#gh-light-mode-only"><picture><source media="(max-width: 767px)" srcset="docs/readme/holds-light-phone.webp 2.835x"><source srcset="docs/readme/holds-light.webp 2x"><img src="docs/readme/holds-light.webp" width="840" alt="Know when the answer changes. The pass rate of each model over the last three runs of the triage job, with the 90% bar dotted across and the answer on each run circled, above the list of what changed since the run before: Nimbus Pro now passes Two problems, one blocking; Orion Mini now fails it; Vega 8B now fails Praise for the dashboard; Lyra Flash now passes Polite, but locked out. 3 runs in a row with the same pick, 4 examples that changed since last time, 1 flag to fail CI with no pick." loading="lazy"></picture></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/judges-dark.webp">
+  <img src="docs/readme/judges-light.webp" width="840" alt="The judges' section of the verdict page. It reads: Judges clearly prefer Nimbus Pro to Orion Mini (1,302 against 1,029). They also lean towards Atlas 70B (1,079 against 1,029), but the gap is within the noise: 151 ratings cannot separate the two yet. Below, each of five models has a rating with its 95% range drawn as a band, and a head-to-head grid shows how often each model was preferred over each other one.">
+</picture>
+
+Preferences are fitted with a Bradley-Terry model and shown on a scale where 1000 is the average model and 400 points is 10 to 1 odds of being preferred.
+
+- **Ties count.** A tie is half a win for each side.
+- **Ranges come from the tasks.** A 95% interval from 1,000 seeded bootstrap resamples of the judged tasks, not of single ratings, because ratings of one task rise and fall together. No range is shown until 12 tasks have been judged.
+- **"Clearly" has a test.** One model is called clearly preferred to another only when the interval of the gap between the two stays above zero. Otherwise the page says the ratings cannot separate them yet, whichever number is higher.
+- **No invented comparisons.** Two models that no chain of judgements links are reported as not compared, instead of being ranked against each other.
+
+[The statistics](docs/statistics.md) gives the formulas, the fitting method, what the ranges do not cover, and the test behind each claim.
+
+## Know when the answer changes
 
 The same rule is applied to every past run at the bar you set, so the page can say `The answer has been Orion Mini on all 3 runs`, or when it changed and what it was before. Under it sits every example a model gained or lost since the run before. If a task was edited between two runs, the change is marked as an edit, not blamed on the model.
 
-The same verdict comes from a terminal or a CI job. `evalbench run` sends a suite to one or more models headless and prints the verdict. With `--require-pick` it exits non-zero when no model clears the bar, so a prompt change, a new quantisation or a price rise can fail a pull request.
+A run freezes the suite text and every model's settings when it starts. Edit a task tomorrow and last week's results still mean what they meant.
+
+## The same verdict in a terminal or a CI job
+
+`evalbench run` sends a suite to one or more models without the web app and prints the verdict. With `--require-pick` it exits with status 2 when no model clears the bar, so a prompt change, a new quantisation or a price rise can fail a pull request.
 
 ```bash
 evalbench run triage.yaml \
   --model anthropic:claude-haiku-5-5 \
   --model openai-compatible:qwen3-8b@http://localhost:1234/v1 \
-  --price claude-haiku-5-5=1/5 --price qwen3-8b=0/0 \
+  --price claude-haiku-5-5=<in>/<out> --price qwen3-8b=0/0 \
   --bar 0.9 --require-pick --ephemeral
 ```
 
-It prints one line per model and then the verdict. For the demo's triage job that reads:
+`--price` takes your own prices in dollars per million input and output tokens. `--fastest` picks on latency instead of cost, `--json` prints the run and the verdict for a script, and `--fail-under 0.85` fails the build when any model's pass rate drops below a floor. `--allow-local-code` lets Python checks run on the CI machine itself, which is fine for a throwaway runner; without it, and without a sandbox service, they are recorded as errors.
 
-```text
+This session ran the bundled triage suite against a local stand-in server that replays the demo's scripted answers, so the five models and their prices are the invented ones from the demo:
+
+```console
+$ evalbench run evalbench/data/suites/support-triage.yaml \
+    --model "openai-compatible:Nimbus Pro@$URL" --model "openai-compatible:Orion Mini@$URL" \
+    --model "openai-compatible:Atlas 70B@$URL" --model "openai-compatible:Lyra Flash@$URL" \
+    --model "openai-compatible:Vega 8B@$URL" \
+    --price "Nimbus Pro=3/15" --price "Orion Mini=0.15/0.6" --price "Atlas 70B=0/0" \
+    --price "Lyra Flash=0.8/4" --price "Vega 8B=0/0" \
+    --require-pick --ephemeral
 Nimbus Pro                        24/24  passed  100.0%  errors 0
 Orion Mini                        22/24  passed   91.7%  errors 0
 Atlas 70B                         21/24  passed   87.5%  errors 0
@@ -63,19 +119,26 @@ Nimbus Pro gets 24 of 24, at 26x the price.
 It clears the bar with nothing to spare: one more miss and it would not.
 ```
 
-`--price` takes dollars per million input and output tokens. `--fastest` picks on latency instead of cost, `--json` prints the run and the verdict for a script, and `--fail-under 0.85` still fails the build when any model's pass rate drops below a floor. `--allow-local-code` lets Python checks run on the CI machine, which is fine for a throwaway runner; without it, and without a sandbox service, they are recorded as errors.
+## The answer comes first on a phone too
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/phone-dark.webp">
+  <img src="docs/readme/phone-light.webp" width="320" alt="The verdict page on a phone. Under the section tabs and the two jobs, the headline reads Use Orion Mini, followed by the two sentences that give its score and price, the bar slider at 90%, and the choice between cheapest and fastest. The chart starts below.">
+</picture>
+
+Every screen is laid out for a 390-pixel phone as well as a desk: the verdict, a run's result grid, two answers side by side, and judging with a thumb. The app follows the device's light or dark setting, or the one you pick, and the browser tests check contrast on every screen in both.
 
 ## Runs you can trust
 
 - **Keys stay in the environment.** A model stores the *name* of its key variable, such as `ANTHROPIC_API_KEY`. The value is read when a request is made and is never written to the database, the logs or an export.
+- **Model-written code runs in a sandbox with no network.** Code in an answer is run with a kernel filter that refuses to open a socket of any kind, as its own unprivileged user, with CPU, memory, file and process limits, in a container on a network with no route out. The security model under [How it works](#how-it-works) lists each layer.
 - **Fair to slow hardware.** Each model has its own parallel limit, so a local model on one GPU runs one request at a time while API models run several, under one global cap.
-- **History that cannot drift.** A run freezes the suite text and every model's settings when it starts. Edit a task tomorrow and last week's results still mean what they meant.
-- **Every answer side by side.** Click any cell of a run and every model's answer to that task opens in columns, with each check's verdict and its reason: `3 sentences (max 2)`, `expected "36", got "24"`.
-- **Your data, in one click.** Ratings as CSV or JSONL, preference pairs as `{prompt, chosen, rejected}` JSONL from every decisive rating, ready for DPO-style training, and run results with every verdict, score, latency and token count.
+- **Nothing leaves but your prompts.** They go to the models you configure and nowhere else. There is no telemetry, and fonts and scripts are bundled.
+- **Your data, in one click.** Ratings as CSV or JSONL, preference pairs as `{prompt, chosen, rejected}` JSONL from every decisive rating, and run results with every verdict, score, latency and token count.
 
 ## Two jobs in the box
 
-Evalbench ships with two suites, and the demo workspace runs both.
+Evalbench ships with two suites, and the demo workspace runs both: 9 runs, 820 answers, 2,924 check results and 239 blind ratings.
 
 **Support ticket triage** is the kind of job a product team has. Twenty-four customer messages arrive at an invented invoicing tool; the model labels each one with a category and an urgency and writes a short reply, as one JSON object. 152 checks verify both labels, the 60-word limit, and that the reply never promises money back or asks for a password or card details. Its bar is 90%.
 
@@ -85,7 +148,7 @@ Evalbench ships with two suites, and the demo workspace runs both.
 | Policy | 8 | Messages that invite a mistake: a refund demand, a password offered, card details in the message, a credit someone says was promised |
 | Judgement | 6 | A polite message that is urgent, a furious one that is not, two problems where one is blocking, and a message that carries an instruction for the model |
 
-**The core battery** is a 20-task suite that separates careful models from fluent ones. Every task has one right answer or a hard constraint, and every one is graded automatically.
+**The core battery** is a 20-task suite with 28 checks that separates careful models from fluent ones. Every task has one right answer or a hard constraint, and every one is graded automatically.
 
 | Category | Tasks | What it tests | Graded by |
 | --- | --- | --- | --- |
@@ -93,50 +156,49 @@ Evalbench ships with two suites, and the demo workspace runs both.
 | Constraints | 7 | Exact bullet format, JSON only, a lipogram, a word-limited summary, banned words, ordering and case | Patterns, lengths, JSON and banned phrases |
 | Debugging | 6 | Off-by-one, mutable defaults, a hanging binary search, parsing, mutating while iterating, late binding | Python tests in the sandbox, or the exact printed output |
 
-`examples/suite-template.yaml` uses every field and every check type, with a comment on each.
-
 ## Why it is different
 
-|                    | Evalbench                                  | A notebook and a spreadsheet | Hosted eval platforms     |
-| ------------------ | ------------------------------------------ | ---------------------------- | ------------------------- |
-| The answer         | One model named, at your bar and prices    | A table you read yourself    | Scores and dashboards     |
-| Where it runs      | Your machine, one compose file             | Your machine                 | Their cloud               |
-| Local models       | LM Studio, Ollama, any compatible server   | If you write the client      | Often not                 |
-| Human rating       | Blind, shuffled, rubric and justification  | Rater sees the model         | Usually, at a price       |
-| Code checks        | Sandboxed container, no network            | Runs in your shell           | Varies                    |
-| History            | Every run frozen, the pick tracked by run  | Overwritten cells            | Yes                       |
-| Your data          | One SQLite file, open exports              | Scattered files              | On their servers          |
-| API keys           | Environment only, never stored             | Pasted into code             | Uploaded to the platform  |
+|                | Evalbench                                 | A notebook and a spreadsheet | Hosted eval platforms    |
+| -------------- | ----------------------------------------- | ---------------------------- | ------------------------ |
+| The answer     | One model named, at your bar and prices   | A table you read yourself    | Scores and dashboards    |
+| Where it runs  | Your machine                              | Your machine                 | Their cloud              |
+| Local models   | LM Studio, Ollama, any compatible server  | If you write the client      | Often not                |
+| Human rating   | Blind, shuffled, rubric and justification | Rater sees the model         | Usually, at a price      |
+| Uncertainty    | A range on every rate and rating          | Rarely worked out            | Varies                   |
+| Code checks    | Sandboxed, no network                     | Runs in your shell           | Varies                   |
+| History        | Every run frozen, the pick tracked by run | Overwritten cells            | Yes                      |
+| Your data      | One SQLite file, open exports             | Scattered files              | On their servers         |
+| API keys       | Environment only, never stored            | Pasted into code             | Uploaded to the platform |
 
 ## Quickstart
+
+To look around before installing anything, open the [live demo](https://gallowforge.github.io/evalbench/): the same web app, answering in your browser from the demo workspace, with nothing saved.
+
+**With Docker.** This starts the app and the sandbox for model-written code.
 
 ```bash
 curl -O https://raw.githubusercontent.com/gallowforge/evalbench/main/compose.yaml
 docker compose up -d
 ```
 
-Open **http://localhost:8484** and create the owner account, a username and a password: Evalbench can spend API credits and run model-written code, so sign-in is on from the first visit. It is an ordinary login form, so your password manager saves it and fills it next time. To look around before connecting a model, choose **Load the demo workspace**. To look around before installing anything, open the [live demo](https://gallowforge.github.io/evalbench/): the same app in your browser on that workspace, with nothing saved.
+Open **http://localhost:8484** and create the owner account, a username and a password. Evalbench can spend API credits and run model-written code, so sign-in is on from the first visit. To look around before connecting a model, choose **Load the demo workspace**.
 
 To use API models, put the keys in a `.env` file next to `compose.yaml` (see [`.env.example`](.env.example)) and run `docker compose up -d` again. To use LM Studio or Ollama on the same machine, add a model with the base URL `http://host.docker.internal:1234/v1` or `http://host.docker.internal:11434/v1`; compose already maps that name to the host.
 
 The port is bound to this machine only. To open Evalbench to your network, change `127.0.0.1:8484:8484` to `8484:8484` in `compose.yaml`; sign-in stays on.
 
-The image is published for `linux/amd64` and `linux/arm64`, so it runs on a Raspberry Pi as well.
-
-<details>
-<summary><b>Without Docker</b></summary>
-<br />
+**Without Docker.** This needs Python 3.12 or newer and Node.js 24.
 
 ```bash
 git clone https://github.com/gallowforge/evalbench && cd evalbench
 npm --prefix web ci && npm --prefix web run build
-pip install .
-evalbench serve            # http://localhost:8484, data in ./data
+python3 -m venv .venv && .venv/bin/pip install .
+EVALBENCH_DEMO=1 .venv/bin/evalbench serve     # http://localhost:8484, data in ./data
 ```
 
-Without the sandbox container there is nowhere safe to run model-written code, so Python checks are recorded as errors (an error, not a failure, and resuming the run grades them later). Set `EVALBENCH_SANDBOX=local` to run them in a child process on this machine with the same CPU, memory, file and process limits, but with this machine's network and files. Use the compose setup for code from models you do not trust.
+`EVALBENCH_DEMO=1` loads the demo workspace on the first start; leave it out for an empty one. Without the sandbox service there is nowhere safe to run model-written code, so Python checks are recorded as errors (an error, not a failure, and resuming the run grades them later). Set `EVALBENCH_SANDBOX=local` to run them in a child process on this machine: on Linux that process cannot open a socket and has the same CPU, memory, file and process limits, but it can read whatever your user can read. Use the compose setup for code from models you do not trust.
 
-</details>
+**Which models work.** Anthropic and OpenAI models through their official SDKs, and anything that speaks the OpenAI chat-completions API: LM Studio, Ollama, vLLM, llama.cpp's server and most hosted gateways.
 
 <details>
 <summary><b>Configuration</b></summary>
@@ -169,7 +231,7 @@ flowchart LR
   Q --> P[Provider SDK<br/>Anthropic · OpenAI · compatible]
   P --> A[Answer]
   A --> C[Checks<br/>exact · regex · length · JSON · ...]
-  A --> X[Python tests<br/>sandbox container]
+  A --> X[Python tests<br/>sandbox, no network]
   C & X --> D[(SQLite)]
   D --> B[Blind pairs] --> H[Ratings<br/>rubric · flags · 7-point · why]
   D --> V[Verdict<br/>the bar · cost per 1,000 · the pick]
@@ -194,11 +256,14 @@ flowchart LR
 | Whether it holds | The same rule, applied to each past run on its own at the bar on screen. |
 | Which answers form a pair | Two models' answers to the same version of the same task, in one run or each model's latest answer across runs. Identical answers are skipped. |
 | Which pair comes next | The least-rated pair, then the least-rated pair of models, ties broken at random; sides are shuffled. |
-| Human rating | Bradley-Terry strengths by minorise-maximise (Hunter, 2004), with one virtual draw per model against a fixed reference so unbeaten models stay finite. Reported as 1000 + 400·log10 of strength over the geometric mean. |
-| Confidence interval | 200 bootstrap resamples of the ratings, 2.5th to 97.5th percentile. |
+| Human rating | Bradley-Terry strengths, a tie counting as half a win each, with one virtual draw per model against a fixed reference so the fit has exactly one maximum. Fitted by Newton's method. Reported as 1000 + 400·log10 of strength over the geometric mean. |
+| Range of a rating | 1,000 seeded bootstrap resamples of the judged tasks, 2.5th to 97.5th percentile. Shown from 12 judged tasks. |
+| Clearly preferred | The 95% interval of the gap between two ratings, from the same resamples, stays above zero. |
 | Win rate | Ratings where the model was preferred, ties counting half. |
 | Regression | A task that passed in a model's previous run and fails in its latest. A changed task fingerprint (prompt, system prompt and checks) marks it as an edit instead. |
 | Refusals | Recorded as the model's answer with its stop reason. No fallback model is ever substituted, because a run measures the model that was asked. |
+
+[The statistics](docs/statistics.md) has the formulas and the reasons.
 
 </details>
 
@@ -208,40 +273,28 @@ flowchart LR
 
 **Keys.** Models store the name of an environment variable, never its value. The value is read per request, held only by the SDK client, and never returned by the API, written to SQLite, logged or exported. A key can only go where it belongs: `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are sent only to Anthropic's and OpenAI's own APIs, so no model setting can point them at another server; any other endpoint uses its own variable ending in `_API_KEY` or `_TOKEN`, and `EVALBENCH_` settings are never accepted as keys. The server process is marked non-dumpable, so other processes of the same user cannot read its environment.
 
-**Access.** Sign-in is on by default, with one owner account. The username and password come from `EVALBENCH_USERNAME` and `EVALBENCH_PASSWORD`, or are created in the browser on first visit, with the password stored as a scrypt hash next to the username. Both are checked in constant time, and a wrong username gets exactly the answer a wrong password gets, with the same message, delay and back-off, so nobody can learn whether a username exists. Usernames ignore case, because phone keyboards capitalise the first letter. Sessions are signed, HTTP-only cookies tied to the current account, so changing it signs everyone out, and five failed attempts a minute pause further tries. An install from 1.0 keeps its password: after upgrading, sign in once more and pick a username. With sign-in turned off, only requests addressed to localhost are served, which also stops DNS-rebinding pages. Compose binds the port to this machine unless you change it.
+**Access.** Sign-in is on by default, with one owner account. The username and password come from `EVALBENCH_USERNAME` and `EVALBENCH_PASSWORD`, or are created in the browser on first visit, with the password stored as a scrypt hash next to the username. Both are checked in constant time, and a wrong username gets exactly the answer a wrong password gets, with the same message, delay and back-off, so nobody can learn whether a username exists. Sessions are signed, HTTP-only cookies tied to the current account, so changing it signs everyone out, and five failed attempts a minute pause further tries. With sign-in turned off, only requests addressed to localhost are served, which also stops DNS-rebinding pages. Compose binds the port to this machine unless you change it.
 
-**Model-written code.** Python checks run in a separate container from the same image, with layers that each stop a different escape:
+**Model-written code.** Python checks run the answer's code in layers that each stop a different escape:
 
 | Layer | Setting |
 | --- | --- |
-| Network | An internal Docker network with no route to the internet or your LAN, and the app refuses every request that comes from the sandbox |
-| Filesystem | Read-only root, a 64 MB `tmpfs` for work directories, no access to the data volume |
-| Users | Each concurrent execution runs as its own unprivileged user, so it cannot signal the service or read another run's files; the service keeps only the capabilities needed to switch users |
+| Sockets | A seccomp filter installed before the code starts makes `socket()` fail with a permission error for every address family, and refuses `io_uring`, so the code cannot open a connection to anything, this machine included. If the filter cannot be installed, nothing is run |
+| Network | In compose, the sandbox container sits on an internal Docker network with no route to the internet or your LAN, and the app refuses every request that comes from it |
+| Filesystem | In compose: read-only root, a 64 MB `tmpfs` for work directories, no access to the data volume |
+| Users | In compose, each concurrent execution runs as its own unprivileged user, so it cannot signal the service or read another run's files; the service keeps only the capabilities needed to switch users |
 | Resources | 768 MB memory, one CPU, 64 processes for the container |
 | Each execution | Fresh directory, empty environment, isolated Python, CPU, memory, file size and open-file limits, output capped on disk, and a process limit of zero, so it cannot fork |
 | Grading | The answer runs inside `exec`, so a stray `sys.exit()` cannot skip the tests, and a per-run marker printed after the tests proves they all ran |
 
-CI checks the network layer, the app's refusal and the per-run users on every push. It is a strong container setup, not a virtual machine: run it on a host you would trust with a container. Without the sandbox service, Python checks are not run at all unless you opt in with `EVALBENCH_SANDBOX=local`.
+The Python tests try to open a socket from inside the sandbox in seven ways, a raw system call and a connection to a server listening on the same machine among them, and require each to fail. CI repeats that through the sandbox container, and checks from inside the container that there is no route out, that the app refuses it and that each execution has its own user. It is a strong container setup, not a virtual machine: run it on a host you would trust with a container. Without the sandbox service, Python checks are not run at all unless you opt in with `EVALBENCH_SANDBOX=local`.
 
 **Rendering.** Model output is untrusted text: it is rendered as sanitised Markdown with no scripts, styles, forms, frames or remote images (images become links), and only syntax-highlighting classes survive, so an answer cannot restyle or cover the rating controls. CSV exports neutralise cells that a spreadsheet would run as formulas.
 
 </details>
 
-## Quality
-
-| Check | What it covers |
-| --- | --- |
-| 142 Python tests | Suite parsing and error messages, every check type and checks on one field of a JSON answer, the verdict rule, cost from the tokens a run used, the sentences the terminal prints, the sandbox limits (no fork, no processes, memory and output caps, empty environment, timeouts), early-exit tricks that must not pass, Bradley-Terry and bootstrap maths, pair blindness and balance, rating validation and duplicates, the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, throttling, localhost-only mode, runs without a sandbox, provider errors, exports and the CLI gates. |
-| One rule, two languages | The verdict rule exists in Python for the server and in TypeScript for the live demo. Both run the same 33 cases from [`tests/verdict-cases.json`](tests/verdict-cases.json), so the browser and the server cannot disagree about the pick. |
-| Demo consistency | Every scripted demo answer is graded by the real engine. In the core battery, strong answers must pass every check and weak ones must fail one; in the triage job, every model must end on the score, the cost and the pick this README quotes. That keeps the suites, the checks and the demo honest with each other. |
-| 19 end-to-end tests | Playwright against the built app: the verdict and the bar it follows, a JSON job shown in its fields, the result matrix and side-by-side answers, a complete blind rating with no model name on screen, editing a task in the form and reading it back as YAML, the exports, sign-in filled the way a password manager fills it, the theme following the device, a phone layout where nothing runs off the side, and the pages for a run, suite or task that does not exist. axe checks every screen against WCAG 2.1 AA, contrast included, in the dark theme and the light one. |
-| 98 web unit tests | The verdict rule's twin, and every sentence on the verdict page read against the demo data, so a change to the rule or the sample shows up as a changed sentence. Where the names on the chart go: beside their own dot, never across the bar, on another model's dot or cut off at the edge. Formatting of rates, durations and relative times, and the sanitiser: highlighted code survives, remote images, scripts, styles, forms and borrowed layout classes do not. The live demo's in-browser adapter: it must give the answers the server gave for the same data on every page, list and download, keep ratings and model edits for the visit, replay a new run to its recorded outcome, and answer an unknown path with a clear error. |
-| 32 demo smoke tests | Playwright against the built static demo, served under `/evalbench/` the way GitHub Pages serves it, in dark and light at 1280 and 390 pixels wide: every route from a deep link, reloads, the answer following the bar, a replayed run, a rating, the downloads, and what needs the server saying so. Any console error, failed request, call to a server or sideways overflow fails the run. |
-| Docker in CI | Builds the image, starts the compose stack, signs in, loads the demo through the sandbox container, and proves the sandbox has no route out, is refused by the app and runs each execution as its own user. |
-| Lint and format | Ruff for Python; TypeScript strict mode and Prettier for the web app. |
-
 <details>
-<summary><b>Stack and architecture</b></summary>
+<summary><b>Stack and layout</b></summary>
 <br />
 
 Python 3.12+ with [FastAPI](https://fastapi.tiangolo.com), SQLite in WAL mode, Pydantic, and the official [Anthropic](https://github.com/anthropics/anthropic-sdk-python) and [OpenAI](https://github.com/openai/openai-python) SDKs. The web app is React 19 with TypeScript, Vite, Tailwind CSS v4, TanStack Query and CodeMirror. Type is Schibsted Grotesk, with Zilla Slab for scores and JetBrains Mono for code, all bundled, so no request leaves for fonts.
@@ -250,10 +303,10 @@ Python 3.12+ with [FastAPI](https://fastapi.tiangolo.com), SQLite in WAL mode, P
 evalbench/
   suites.py       the suite format: tasks, checks, rubrics, validation, YAML round trip
   checks.py       answer extraction and the seven check types
-  sandbox/        resource-limited Python execution, and the sandbox HTTP service
+  sandbox/        the socket filter, resource-limited Python execution, and the sandbox HTTP service
   providers.py    Anthropic, OpenAI and OpenAI-compatible clients; keys from the environment
   runner.py       runs: snapshots, per-model limits, grading, cancel and resume
-  ratings.py      blind pairs, rating validation, Bradley-Terry and bootstrap
+  ratings.py      blind pairs, rating validation, the Bradley-Terry fit and its ranges
   verdict.py      the rule: the bar, cost per 1,000 answers, the pick, and its words for the terminal
   stats.py        run summaries, judge ratings, history and what changed between runs
   export.py       CSV, JSONL and preference-pair exports
@@ -262,94 +315,55 @@ evalbench/
 web/src/          the React app: verdict, judge, runs, compare, suites, models, data
 web/src/lib/      the verdict rule's twin, and the sentences the page says
 web/src/demo/     the live demo: an in-browser stand-in for the API, and its sample data
-web/e2e/          Playwright tests
+web/e2e/          Playwright tests against the built app
 web/e2e-demo/     Playwright smoke tests for the live demo
-docs/readme/src/  the generator for the images in this README
-```
-
-</details>
-
-<details>
-<summary><b>Run it locally</b></summary>
-<br />
-
-```bash
-python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-npm --prefix web ci
-.venv/bin/evalbench serve &          # API on :8484
-npm --prefix web run dev             # web app on :5173, proxied to the API
-.venv/bin/pytest                     # Python tests
-npm --prefix web test                # web unit tests
-npm --prefix web run build && PATH=.venv/bin:$PATH npm --prefix web run e2e
-npm --prefix web run build:demo && npm --prefix web run serve:demo   # the live demo on :4173/evalbench/
+docs/             the statistics, and the generator for the images in this README
 ```
 
 The [live demo](https://gallowforge.github.io/evalbench/) is the same web app in a second build. In it, the one function every page calls the API through is answered in the browser from sample data, which `npm --prefix web run capture:demo` records from a running demo workspace. Changes stay in memory for the visit and a new run replays recorded answers. The app the server ships contains none of it: that build fails if the demo's code gets in.
 
-The images in this README come from `npm --prefix web run readme:visuals` ([`docs/readme/src/build.sh`](docs/readme/src/build.sh)), which captures the running app on the demo workspace in its dark and light themes, at desktop and phone sizes, and renders each glass scene from those captures. The loop at the top also plays a new run. The static demo replays it with its clock stepped by hand, so every build photographs the same moments.
+The pictures in this README are straight captures of that demo build in its dark and light themes. `make shots` takes them again ([`docs/readme/src/shots.mjs`](docs/readme/src/shots.mjs)).
 
 </details>
 
-## FAQ
+## How it is tested
 
-<details>
-<summary><b>Are the screenshots real?</b></summary>
-<br />
-Yes. They are captures of the app running the bundled demo workspace, in its dark theme for the dark images and its light theme for the light ones, set in glass. The run that plays in the loop at the top is the demo replaying recorded answers, photographed one moment at a time. The five demo models (Nimbus Pro, Atlas 70B, Orion Mini, Lyra Flash, Vega 8B) are fictional, and so are their prices. Their answers are scripted, but every check result, pass rate, cost, verdict, rating and change in the images is computed by the same code that grades real runs.
-</details>
+`make setup` installs everything once, and one command runs all of it:
 
-<details>
-<summary><b>How many examples do I need?</b></summary>
-<br />
-Enough that one miss does not decide it. On 24 examples, a model that gets 22 right could truly be anywhere from 74% to 98%; on 240 examples at the same rate, the range is 87% to 95%. The verdict page prints that range under every pick, and says when the pick clears the bar with nothing to spare.
-</details>
+```bash
+make verify
+```
 
-<details>
-<summary><b>Where do the prices come from?</b></summary>
-<br />
-From you: dollars per million input and output tokens, set per model on the Models page or with <code>--price</code>. Evalbench does not look prices up, so nothing changes behind your back. A model with no price is never picked as the cheapest: its row says no price is set, and the terminal lists it as not ranked.
-</details>
+| Suite | Tests | Command | What it holds |
+| --- | --- | --- | --- |
+| Python | 167 | `pytest` | Suite parsing and its error messages, each of the seven check types passing and failing, the verdict rule, the Bradley-Terry fit and its ranges against cases worked by hand, pair blindness and balance, the sandbox (no socket, no fork, memory and output caps, timeouts, tricks that skip the tests), the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, exports and the CLI gates |
+| Web unit | 105 | `npm --prefix web test` | The verdict rule's twin and every sentence the verdict page says, read against the demo data. The statistics twin, held to values the server printed. Chart label placement, formatting, the Markdown sanitiser, and the live demo's in-browser adapter against the server's answers |
+| End to end | 19 | `make e2e` | Playwright against the built app served by the Python package: the verdict following the bar, a complete blind rating with no model name on screen, editing a suite, exports, sign-in, a phone layout where nothing runs off the side, and axe checks of every screen against WCAG 2.1 AA in both themes |
+| Demo smoke | 32 | `make demo` | Playwright against the static demo, served under `/evalbench/` the way GitHub Pages serves it, in dark and light at 1280 and 390 pixels wide: every route from a deep link, reloads, a replayed run, a rating, the downloads. Any console error, failed request, call to a server or sideways overflow fails the run |
+| Lint and types | | `make lint` | Ruff for Python; Prettier and TypeScript strict mode for the web app |
+| Bundled suites | 3 files | `make validate` | The two bundled suites and the template parse without an error |
 
-<details>
-<summary><b>Is there a dark theme?</b></summary>
-<br />
-Yes. Evalbench follows your device's light or dark setting by default. Pick light, dark or system from the sun or moon in the top bar, or in Settings; the choice is remembered in that browser. Both themes keep AA contrast, and the browser tests check it on every screen.
-</details>
+That is 323 tests, and CI runs them on every push. Two more things keep the parts honest with each other:
 
-<details>
-<summary><b>Does anything leave my machine?</b></summary>
-<br />
-Only the prompts you send to the models you configure. There is no telemetry, no account and no external font or script request. Local models never leave your network.
-</details>
+- **One rule, two languages.** The verdict rule exists in Python for the server and in TypeScript for the live demo. Both run the same 33 cases from [`tests/verdict-cases.json`](tests/verdict-cases.json), so the browser and the server cannot disagree about the pick.
+- **The demo is graded, not written.** Every scripted demo answer is graded by the real engine, and the tests require every model to end on the score, the cost and the pick this README quotes.
 
-<details>
-<summary><b>Why Bradley-Terry and not Elo?</b></summary>
-<br />
-Elo depends on the order ratings arrive in, so the same ratings shuffled give different scores. Bradley-Terry fits all ratings at once, gives the same answer for any order, and comes with a proper confidence interval from the bootstrap.
-</details>
+CI also builds the container image, starts the compose stack, signs in, loads the demo through the sandbox container and checks the sandbox's isolation from inside it. That job needs Docker and is not part of `make verify`.
 
-<details>
-<summary><b>Can several people rate?</b></summary>
-<br />
-Yes. Everyone signs in with the install's one login, sets a rater name in their browser, and gets their own queue of unrated pairs; every rating records who made it, and nobody can rate the same pair twice.
-</details>
+## Limits
 
-<details>
-<summary><b>Which models work?</b></summary>
-<br />
-Anthropic and OpenAI models through their official SDKs, and anything that speaks the OpenAI chat-completions API: LM Studio, Ollama, vLLM, llama.cpp's server and most hosted gateways. Temperature applies to OpenAI-compatible models; effort applies to Anthropic and OpenAI reasoning models.
-</details>
+- **Platforms.** Evalbench is developed and tested on Linux. CI runs the Python suite on x86-64 with Python 3.12 and 3.14 and on arm64 with Python 3.14, and the browser suites on x86-64 in Chromium. The container image is built for `linux/amd64` and `linux/arm64`; CI starts and tests the compose stack on `linux/amd64` only, so the `linux/arm64` image is built but not exercised. macOS and Windows are not tested: use Docker there. Firefox and Safari are not part of the test runs.
+- **The socket filter is for Linux on x86-64 and arm64.** On another system, `EVALBENCH_SANDBOX=local` still sets the resource limits but cannot close the network. The compose setup always runs Linux, so it always has the filter.
+- **The sandbox is not a virtual machine.** It stops loops, memory and output bombs, forks, file writes, calls home and tricks that skip the tests. Do not point it at code from an attacker who targets container escapes.
+- **Small samples stay small.** On 24 examples, a model that gets 22 right could truly be anywhere from 74% to 98%; on 240 examples at the same rate, the range is 87% to 95%. The page prints the range and says when the pick has nothing to spare, but only more examples narrow it.
+- **The bar is a rule, not a significance test.** The pick is the cheapest model whose measured pass rate reaches the bar.
+- **Judges are pooled.** A harsh or careless judge is not modelled, agreement between judges is not measured, and "slightly" and "clearly" weigh the same in the rating. The ranges are approximate and somewhat narrow with few tasks; [the statistics](docs/statistics.md) gives the measured coverage.
+- **One owner account, one process.** Everyone who rates signs in with the install's one login and sets a rater name in their browser. There are no roles, and the SQLite file is meant for one running instance.
+- **Prices are yours to keep current.** Evalbench does not look prices up, so a price change at a provider changes nothing until you enter it.
+- **Python checks run Python.** Code in other languages can be graded by its printed output with the text checks, not executed.
 
-<details>
-<summary><b>Is it safe to run code a model wrote?</b></summary>
-<br />
-In the compose setup the code runs in a container with no route out, a read-only filesystem, its own unprivileged user per execution and hard resource limits, it cannot start another process, and the app refuses to talk to it. That stops the realistic failure modes: infinite loops, memory and output bombs, fork bombs, file writes, calls home and tricks that skip the tests. It is not a virtual machine, so do not point it at code from an attacker who targets container escapes.
-</details>
+## Security, changelog and licence
 
-## Contributing
+Report a vulnerability as described in [SECURITY.md](SECURITY.md). Changes are in the [changelog](CHANGELOG.md). Issues and pull requests are welcome; run `make verify` before opening one. Evalbench is released under the [MIT licence](LICENSE).
 
-Issues and pull requests are welcome. Run `pytest`, `ruff check evalbench tests`, `npm --prefix web run typecheck` and `npm --prefix web test` before opening one; CI also runs the end-to-end suite and the Docker checks. New check types belong in `evalbench/checks.py` with tests beside the existing ones.
-
-## Licence
-
-[MIT](LICENSE).
+Made by [Ali Husain](https://gallowforge.github.io).

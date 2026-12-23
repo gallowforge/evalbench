@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0
+
+- The judges' ranges now come from resampling whole tasks. Ratings of one task rise and fall together, so resampling single ratings, as every version up to 2.0.1 did, gave ranges that were too narrow. A range is a 95% interval from 1,000 seeded resamples of the judged tasks (it was 200 resamples of ratings), and none is shown until 12 tasks have been judged.
+- "Judges clearly prefer A to B" has a proper test: the 95% interval of the gap between the two ratings must stay above zero. Comparing the two models' own ranges, as before, could call a clear lead noise, because both ratings move together from resample to resample. The sentence for a lead that is not clear now says the gap is within the noise.
+- The Bradley-Terry fit converges. It is fitted by Newton's method to a tolerance of 1e-10 in a handful of steps; the earlier iteration stopped at a fixed number of steps, up to 0.2 rating points short on the demo data. A fit that does not converge is reported as such instead of being shown.
+- Models that no chain of judgements links are found and reported as not compared, instead of being ranked against each other on the strength of the prior alone.
+- Model-written code cannot open a socket. Before the code starts, a seccomp filter makes `socket()` fail for every address family and refuses `io_uring`, on Linux x86-64 and arm64. Until now the only thing between that code and the network was the sandbox container's internal network, so `EVALBENCH_SANDBOX=local` ran it with this machine's network. If the filter cannot be installed, nothing is run.
+- A new page, [docs/statistics.md](docs/statistics.md), gives the formulas, the fitting method, what the ranges do not cover, a coverage simulation, and the test behind each claim.
+- The judging screen's hand-drawn ring closes on itself and circles the chosen verdict only. In Chromium it was drawn about three quarters of the way round and crossed the key hint under the label.
+- On screens between 1024 and 1280 pixels wide the head-to-head grid sits under the ratings at full width. Beside them it was cut off at its last column.
+- `make verify` runs everything CI runs except the Docker job: lint, types, both unit suites, the bundled suites, the end-to-end tests and the demo smoke tests. `make setup` prepares a fresh clone.
+- CI runs the Python suite on arm64 as well as x86-64, and its Docker job checks that code in the sandbox cannot open a socket. The workflows use the current major versions of their actions.
+- The README is rebuilt: what it is in one sentence, straight captures of the running demo in place of the composed pictures, how it is tested with a command per suite, and a Limits section that says which platforms are tested and which are not. `make shots` takes the pictures again.
+- Dependencies: DOMPurify 3.5.2 and Vite 8.4.5, which clears the one advisory `npm audit` reported.
+- The README counts the tests that run now: 323 in CI (167 Python, 105 web unit, 19 end-to-end and 32 demo smoke).
+
 ## 2.0.1
 
 - Text is no longer cut short in four places that had room to show it. On a wide screen the Models page shows each endpoint whole, where `https://api.example.com/v1` used to lose its last characters to an ellipsis. A JSON answer shown in its fields gives a field name room for 24 characters instead of 14, so the core battery's `population_millions` is no longer `population_m…`. The task list of a suite and the reveal at the end of a judging queue give the task id a wider column, so `j04-embedded-instruction` fits. In each of those places, text that is still too long carries the whole of it as a tooltip.
