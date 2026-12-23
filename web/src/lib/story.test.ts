@@ -87,10 +87,10 @@ describe('what the judges say', () => {
   it('separates a clear preference from a lean', () => {
     expect(say(triage, 0.9)).toEqual([
       'Judges clearly prefer Nimbus Pro to Orion Mini (1,302 against 1,029).',
-      'They also lean towards Atlas 70B (1,079 against 1,029), but the ranges overlap: 151 ratings cannot separate the two yet.',
+      'They also lean towards Atlas 70B (1,079 against 1,029), but the gap is within the noise: 151 ratings cannot separate the two yet.',
     ]);
     expect(say(battery, 0.9)).toEqual([
-      'Judges lean towards Nimbus Pro over Atlas 70B (1,142 against 1,118), but the ranges overlap: 88 ratings cannot separate the two yet.',
+      'Judges lean towards Nimbus Pro over Atlas 70B (1,142 against 1,118), but the gap is within the noise: 88 ratings cannot separate the two yet.',
     ]);
   });
 
@@ -98,8 +98,56 @@ describe('what the judges say', () => {
     expect(say(triage, 0.95)).toEqual(['Judges agree: they prefer Nimbus Pro too, and clearly.']);
   });
 
+  const empty = { models: {}, h2h: {}, count: 0, gaps: {}, groups: [], tasks: 0, min_tasks: 12 };
+
   it('does not invent an opinion', () => {
-    expect(judges(triage.models, { models: {}, h2h: {}, count: 0 }, 3).map(plain)).toEqual(['Nobody has judged these answers yet.']);
+    expect(judges(triage.models, empty, 3).map(plain)).toEqual(['Nobody has judged these answers yet.']);
+  });
+
+  // Three models on one scale by hand: 1 is the pick, 2 rates above it, 3 below.
+  const person = (rating: number) => ({ rating, ci: null, win_rate: 0.5, games: 6, ties: 0 });
+  const three = [
+    { id: 1, label: 'Orion Mini' },
+    { id: 2, label: 'Nimbus Pro' },
+    { id: 3, label: 'Vega 8B' },
+  ];
+  const board = (gaps: Record<string, [number, number]>, groups: number[][]) => ({
+    ...empty,
+    models: { 1: person(1000), 2: person(1100), 3: person(900) },
+    count: 18,
+    gaps,
+    groups,
+    tasks: 14,
+  });
+
+  it('calls a gap clear by the interval of the gap, not by which number is higher', () => {
+    // rating(1) - rating(2) runs from -180 to -20: model 2 is ahead beyond the noise.
+    expect(judges(three, board({ '1-2': [-180, -20], '1-3': [10, 190], '2-3': [90, 310] }, [[1, 2, 3]]), 1).map(plain)).toEqual([
+      'Judges clearly prefer Nimbus Pro to Orion Mini (1,100 against 1,000).',
+    ]);
+    // The same ratings with an interval that crosses zero: a lean.
+    expect(judges(three, board({ '1-2': [-230, 30], '1-3': [10, 190], '2-3': [90, 310] }, [[1, 2, 3]]), 1).map(plain)).toEqual([
+      'Judges lean towards Nimbus Pro over Orion Mini (1,100 against 1,000), but the gap is within the noise: 18 ratings cannot separate the two yet.',
+    ]);
+    // The pick rates highest, and only one of the two others is clearly behind it.
+    expect(judges(three, board({ '1-2': [-230, 30], '1-3': [10, 190], '2-3': [90, 310] }, [[1, 2, 3]]), 2).map(plain)).toEqual([
+      'Judges lean the same way: Nimbus Pro rates highest, though 18 ratings cannot separate it from Orion Mini yet.',
+    ]);
+  });
+
+  it('calls nothing clear before there are enough judged tasks for an interval', () => {
+    expect(judges(three, { ...board({}, [[1, 2, 3]]), tasks: 5 }, 1).map(plain)).toEqual([
+      'Judges lean towards Nimbus Pro over Orion Mini (1,100 against 1,000), but the gap is within the noise: 18 ratings cannot separate the two yet.',
+    ]);
+  });
+
+  it('does not compare models that no judgement links', () => {
+    // Model 2 was only ever judged against a model outside this list, so nothing links it to the pick.
+    expect(judges(three, board({ '1-3': [10, 190] }, [[1, 3], [2]]), 1).map(plain)).toEqual([
+      'Judges agree: they prefer Orion Mini too, and clearly.',
+      'Nimbus Pro has not been compared with Orion Mini, directly or through another model, so its rating says nothing about the two.',
+    ]);
+    expect(judges(three, board({}, [[1], [2, 3]]), 1).map(plain)).toEqual(['Orion Mini has not been judged against the others yet.']);
   });
 });
 

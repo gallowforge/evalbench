@@ -247,7 +247,7 @@ def verdict(db: Database, suite_id: str) -> dict | None:
         },
         "models": models,
         "history": history,
-        "human": {"models": human["models"], "h2h": human["h2h"], "count": human["count"]},
+        "human": {k: human[k] for k in ("models", "h2h", "count", "gaps", "groups", "tasks", "min_tasks")},
         "runs": len(runs),
         "decision": decide(models, bar, "cost"),
         "picks": [

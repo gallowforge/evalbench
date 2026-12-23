@@ -654,7 +654,7 @@ function Judges({ v, d, toJudge }: { v: VerdictData; d: Decision; toJudge: numbe
           <div>
             <div
               className="label flex items-baseline justify-between pb-2.5"
-              title="A Bradley-Terry rating fitted to every blind verdict, with a 95% bootstrap interval. 1000 is the average model; 400 points is 10 to 1 odds of being preferred."
+              title="A Bradley-Terry rating fitted to every blind verdict. The range is a 95% interval from refitting on 1,000 resamples of the judged tasks. 1000 is the average model; 400 points is 10 to 1 odds of being preferred."
             >
               <span>Rating, with its 95% range</span>
               <span className="num font-medium normal-case tracking-normal text-faint">1000 is average</span>
@@ -679,7 +679,11 @@ function Judges({ v, d, toJudge }: { v: VerdictData; d: Decision; toJudge: numbe
             ))}
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6">
               {cta}
-              <span className="text-[13.5px] text-muted">{plural(v.human.count, 'rating')} so far. Each one narrows the ranges.</span>
+              <span className="text-[13.5px] text-muted">
+                {v.human.tasks < v.human.min_tasks
+                  ? `${plural(v.human.count, 'rating')} on ${plural(v.human.tasks, 'task')} so far. Ranges are shown from ${v.human.min_tasks} judged tasks.`
+                  : `${plural(v.human.count, 'rating')} so far. Each one narrows the ranges.`}
+              </span>
             </div>
           </div>
           <div className="min-w-0">

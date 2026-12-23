@@ -108,8 +108,10 @@ const rating = (x: number) => Math.round(x).toLocaleString('en-US');
 const list = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /**
- * What blind judging says about the pick. Honest about overlap: two ratings whose ranges overlap
- * have not been told apart yet, whichever number is higher.
+ * What blind judging says about the pick. One model is clearly ahead of another when the 95%
+ * interval of the gap between their ratings stays clear of zero. Without that the two have not
+ * been told apart yet, whichever number is higher; and two models that no chain of comparisons
+ * links are not compared at all.
  */
 export function judges(models: Pick<VerdictModel, 'id' | 'label'>[], human: Verdict['human'], pickId: number | null): Part[][] {
   const rated = models
@@ -117,31 +119,45 @@ export function judges(models: Pick<VerdictModel, 'id' | 'label'>[], human: Verd
     .filter((m) => m.h)
     .sort((a, b) => b.h.rating - a.h.rating);
   if (!human.count || rated.length < 2) return [['Nobody has judged these answers yet.']];
-  const lo = (m: (typeof rated)[number]) => m.h.ci?.[0] ?? m.h.rating;
-  const hi = (m: (typeof rated)[number]) => m.h.ci?.[1] ?? m.h.rating;
+  type Rated = (typeof rated)[number];
+  const linked = (a: Rated, b: Rated) => human.groups.some((g) => g.includes(a.id) && g.includes(b.id));
+  /** True when a is ahead of b beyond the noise: the low end of rating(a) - rating(b) is above zero. */
+  const ahead = (a: Rated, b: Rated) => {
+    const gap = human.gaps[`${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`];
+    return gap ? (a.id < b.id ? gap[0] : -gap[1]) > 0 : false;
+  };
   const pick = rated.find((m) => m.id === pickId);
   const ratings = `${human.count.toLocaleString('en-US')} ${human.count === 1 ? 'rating' : 'ratings'}`;
   if (!pick) return [['Judges prefer ', { b: rated[0].label }, ` (${rating(rated[0].h.rating)}), on ${ratings}.`]];
 
-  const above = rated.filter((m) => m.h.rating > pick.h.rating);
-  if (!above.length) {
-    const next = rated[1];
-    if (lo(pick) > hi(next)) return [['Judges agree: they prefer ', { b: pick.label }, ' too, and clearly.']];
-    return [['Judges lean the same way: ', { b: pick.label }, ` rates highest, though its range overlaps with ${next.label}'s.`]];
-  }
-  const clear = above.filter((m) => lo(m) > hi(pick));
-  const lean = above.filter((m) => lo(m) <= hi(pick));
-  const versus = (group: typeof rated) => (group.length === 1 ? ` (${rating(group[0].h.rating)} against ${rating(pick.h.rating)})` : '');
+  const others = rated.filter((m) => m.id !== pick.id);
+  const apart = others.filter((m) => !linked(m, pick));
+  const above = others.filter((m) => linked(m, pick) && m.h.rating > pick.h.rating);
   const out: Part[][] = [];
-  if (clear.length) out.push(['Judges clearly prefer ', { b: list(clear.map((m) => m.label)) }, ` to ${pick.label}${versus(clear)}.`]);
-  if (lean.length) {
-    const them = lean.length === 1 ? 'the two' : 'them';
-    out.push([
-      clear.length ? 'They also lean towards ' : 'Judges lean towards ',
-      { b: list(lean.map((m) => m.label)) },
-      `${clear.length ? '' : ` over ${pick.label}`}${versus(lean)}, but the ranges overlap: ${ratings} cannot separate ${them} yet.`,
-    ]);
+  if (!above.length) {
+    const close = others.find((m) => linked(m, pick) && !ahead(pick, m));
+    if (others.length === apart.length) out.push([{ b: pick.label }, ' has not been judged against the others yet.']);
+    else if (!close) out.push(['Judges agree: they prefer ', { b: pick.label }, ' too, and clearly.']);
+    else out.push(['Judges lean the same way: ', { b: pick.label }, ` rates highest, though ${ratings} cannot separate it from ${close.label} yet.`]);
+  } else {
+    const clear = above.filter((m) => ahead(m, pick));
+    const lean = above.filter((m) => !ahead(m, pick));
+    const versus = (group: Rated[]) => (group.length === 1 ? ` (${rating(group[0].h.rating)} against ${rating(pick.h.rating)})` : '');
+    if (clear.length) out.push(['Judges clearly prefer ', { b: list(clear.map((m) => m.label)) }, ` to ${pick.label}${versus(clear)}.`]);
+    if (lean.length) {
+      const them = lean.length === 1 ? 'the two' : 'them';
+      out.push([
+        clear.length ? 'They also lean towards ' : 'Judges lean towards ',
+        { b: list(lean.map((m) => m.label)) },
+        `${clear.length ? '' : ` over ${pick.label}`}${versus(lean)}, but the gap is within the noise: ${ratings} cannot separate ${them} yet.`,
+      ]);
+    }
   }
+  if (apart.length && apart.length < others.length)
+    out.push([
+      { b: list(apart.map((m) => m.label)) },
+      ` ${apart.length === 1 ? 'has' : 'have'} not been compared with ${pick.label}, directly or through another model, so ${apart.length === 1 ? 'its rating says' : 'their ratings say'} nothing about the two.`,
+    ]);
   return out;
 }
 

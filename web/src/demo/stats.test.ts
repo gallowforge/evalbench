@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PythonRandom } from './mt19937';
-import { bootstrap, bradleyTerry, type Game, pyRound, pySum, summarize } from './stats';
+import { bootstrap, bradleyTerry, fit, type Game, groups, pyRound, pySum, quantile, summarize } from './stats';
 
 // Every expected value here was printed by Python 3.14, the interpreter the server runs on.
 
@@ -87,20 +87,65 @@ describe('summaries and ratings', () => {
 
   it('rates models as the server does', () => {
     const r = bradleyTerry(games);
-    expect(r.get(1)).toBeCloseTo(1050.5752179839153, 9);
-    expect(r.get(2)).toBeCloseTo(949.4247820156327, 9);
-    expect(r.get(3)).toBeCloseTo(1000.0000000004519, 9);
+    expect(r.get(1)).toBeCloseTo(1050.575217989159, 9);
+    expect(r.get(2)).toBeCloseTo(949.4247820108409, 9);
+    expect(r.get(3)).toBeCloseTo(1000, 9);
     expect(bradleyTerry([]).size).toBe(0);
+    const fitted = fit(games);
+    expect(fitted.converged).toBe(true);
+    expect(fitted.steps).toBe(4);
+    expect(fitted.strength.get(1)).toBeCloseTo(1.3379443347863518, 12);
+  });
+
+  it('gives the closed form for two models without the prior, and a model with no games the middle', () => {
+    const r = bradleyTerry([...Array<Game>(12).fill([1, 2, 1]), ...Array<Game>(4).fill([1, 2, 0])], 0);
+    expect(r.get(1)! - r.get(2)!).toBeCloseTo(400 * Math.log10(3), 9);
+    const withBystander = bradleyTerry([[1, 2, 1]], 1, [1, 2, 5]);
+    expect(withBystander.get(1)).toBeCloseTo(1131.3840891122143, 9);
+    expect(withBystander.get(5)).toBeCloseTo(1000, 9);
+  });
+
+  it('keeps models that nothing links in separate groups', () => {
+    const apart: Game[] = [...Array<Game>(5).fill([1, 2, 1]), [3, 4, 0], [3, 4, 0], [3, 4, 1]];
+    expect(groups(apart)).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+    expect(groups([...apart, [2, 3, 0.5]])).toEqual([[1, 2, 3, 4]]);
+    const r = bradleyTerry(apart);
+    expect(r.get(1)).toBeCloseTo(1239.400869259051, 9);
+    expect(r.get(4)).toBeCloseTo(1050.891721506773, 9);
+    expect([...bootstrap(apart, null, { rounds: 20 }).gaps.keys()]).toEqual(['1-2', '3-4']);
+  });
+
+  it('reads quantiles between the two nearest values', () => {
+    expect(quantile([1, 2, 3, 4, 5], 0.025)).toBeCloseTo(1.1, 12);
+    expect(quantile([10, 20], 0.975)).toBeCloseTo(19.75, 12);
+    expect(quantile([7], 0.5)).toBe(7);
   });
 
   it('resamples on the same seed, so the intervals match too', () => {
-    const ci = bootstrap(games);
-    expect(ci.get(1)![0]).toBeCloseTo(838.8283656630745, 8);
-    expect(ci.get(1)![1]).toBeCloseTo(1307.3160935203216, 8);
-    expect(ci.get(2)![0]).toBeCloseTo(679.8947444715396, 8);
-    expect(ci.get(2)![1]).toBeCloseTo(1104.7447364284048, 8);
-    expect(ci.get(3)![0]).toBeCloseTo(719.2852571953661, 8);
-    expect(ci.get(3)![1]).toBeCloseTo(1264.592839823597, 8);
-    expect(bootstrap([[1, 2, 1]]).size).toBe(0);
+    const { ci, gaps, rounds, clusters } = bootstrap(games);
+    expect([rounds, clusters]).toEqual([1000, 6]);
+    expect(ci.get(1)![0]).toBeCloseTo(858.4874962965068, 7);
+    expect(ci.get(1)![1]).toBeCloseTo(1274.916956460923, 7);
+    expect(ci.get(2)![0]).toBeCloseTo(725.0830435390769, 7);
+    expect(ci.get(2)![1]).toBeCloseTo(1135.8438778044397, 7);
+    expect(ci.get(3)![0]).toBeCloseTo(727.6995832256662, 7);
+    expect(ci.get(3)![1]).toBeCloseTo(1273.7223637578068, 7);
+    expect(gaps.get('1-2')![0]).toBeCloseTo(-224.07915119265726, 7);
+    expect(gaps.get('1-2')![1]).toBeCloseTo(431.0352415053735, 7);
+    expect(gaps.get('2-3')![0]).toBeCloseTo(-493.62478582847154, 7);
+    expect(bootstrap([[1, 2, 1]]).ci.size).toBe(0);
+  });
+
+  it('resamples whole tasks when the tasks are named', () => {
+    const { ci, gaps, clusters } = bootstrap(games, ['a', 'a', 'b', 'b', 'c', 'c']);
+    expect(clusters).toBe(3);
+    expect(ci.get(1)![0]).toBeCloseTo(842.8831961192062, 7);
+    expect(ci.get(3)![1]).toBeCloseTo(1314.2336077615876, 7);
+    expect(gaps.get('1-2')![0]).toBeCloseTo(0, 7);
+    expect(gaps.get('1-2')![1]).toBeCloseTo(172.53956975592564, 7);
+    expect(bootstrap(games, ['a', 'a', 'b', 'b', 'c', 'c'], { minClusters: 4 }).ci.size).toBe(0);
   });
 });

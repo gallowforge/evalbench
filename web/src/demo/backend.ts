@@ -33,7 +33,7 @@ import type {
 } from '../api';
 import { SUITES_READ_ONLY } from '../lib/demo';
 import { DEFAULT_BAR, decide, wilson } from '../lib/verdict';
-import { bootstrap, bradleyTerry, type Game, pyRound, pySum, summarize } from './stats';
+import { bootstrap, bradleyTerry, type Game, groups, MIN_TASKS, pyRound, pySum, summarize } from './stats';
 
 // ---------- records ----------
 
@@ -700,16 +700,25 @@ export function createBackend(fixtures: Fixtures, options: BackendOptions = {}) 
   // ---------- the human leaderboard ----------
 
   type Human = NonNullable<Board['models'][number]['human']>;
-  const boards = new Map<string, { version: number; board: { models: Map<number, Human>; h2h: Board['h2h']; count: number } }>();
+  interface HumanBoard {
+    models: Map<number, Human>;
+    h2h: Board['h2h'];
+    count: number;
+    gaps: Record<string, [number, number]>;
+    groups: number[][];
+    tasks: number;
+    min_tasks: number;
+  }
+  const boards = new Map<string, { version: number; board: HumanBoard }>();
 
-  function humanBoard(suiteId: string) {
+  function humanBoard(suiteId: string): HumanBoard {
     const kept = boards.get(suiteId);
     if (kept?.version === ratingsVersion) return kept.board;
-    const games: Game[] = db.ratings
-      .filter((g) => g.suite_id === suiteId)
-      .map((g) => [g.model_a, g.model_b, g.preference < 0 ? 1 : g.preference > 0 ? 0 : 0.5]);
+    const rows = db.ratings.filter((g) => g.suite_id === suiteId).sort((a, b) => a.id - b.id);
+    const games: Game[] = rows.map((g) => [g.model_a, g.model_b, g.preference < 0 ? 1 : g.preference > 0 ? 0 : 0.5]);
+    const tasks = rows.map((g) => g.task_id);
     const ratings = bradleyTerry(games);
-    const ci = bootstrap(games);
+    const boot = bootstrap(games, tasks, { minClusters: MIN_TASKS });
     const record = new Map<number, { wins: number; games: number; ties: number }>();
     const h2h: Board['h2h'] = {};
     for (const [a, b, s] of games) {
@@ -727,7 +736,7 @@ export function createBackend(fixtures: Fixtures, options: BackendOptions = {}) 
     const models = new Map<number, Human>();
     for (const [p, r] of ratings) {
       const rec = record.get(p)!;
-      const interval = ci.get(p);
+      const interval = boot.ci.get(p);
       models.set(p, {
         rating: pyRound(r, 1),
         ci: interval ? [pyRound(interval[0], 1), pyRound(interval[1], 1)] : null,
@@ -736,7 +745,15 @@ export function createBackend(fixtures: Fixtures, options: BackendOptions = {}) 
         ties: rec.ties,
       });
     }
-    const board = { models, h2h, count: games.length };
+    const board: HumanBoard = {
+      models,
+      h2h,
+      count: games.length,
+      gaps: Object.fromEntries([...boot.gaps].map(([k, [lo, hi]]) => [k, [pyRound(lo, 1), pyRound(hi, 1)]])),
+      groups: groups(games),
+      tasks: new Set(tasks).size,
+      min_tasks: MIN_TASKS,
+    };
     boards.set(suiteId, { version: ratingsVersion, board });
     return board;
   }
@@ -1006,7 +1023,7 @@ export function createBackend(fixtures: Fixtures, options: BackendOptions = {}) 
       },
       models,
       history,
-      human: { models: Object.fromEntries(human.models), h2h: human.h2h, count: human.count },
+      human: { ...human, models: Object.fromEntries(human.models) },
       runs: runs.length,
       decision: decide(models, bar, 'cost'),
       picks: history.map((p) => ({

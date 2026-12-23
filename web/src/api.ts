@@ -388,6 +388,13 @@ export interface Verdict {
     models: Record<string, { rating: number; ci: [number, number] | null; win_rate: number | null; games: number; ties: number }>;
     h2h: Record<string, { wins: number; games: number }>;
     count: number;
+    /** For each pair of linked models "low id-high id": the 95% interval of rating(low) minus rating(high). */
+    gaps: Record<string, [number, number]>;
+    /** Models that comparisons link, directly or through others. Ratings compare inside a group only. */
+    groups: number[][];
+    /** Judged tasks, and how many are needed before intervals are shown. */
+    tasks: number;
+    min_tasks: number;
   };
   runs: number;
   decision: import('./lib/verdict').Decision;
