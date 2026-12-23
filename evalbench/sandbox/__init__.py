@@ -1,10 +1,13 @@
 """Code execution for `python` checks.
 
 Three modes:
-  container  the sandbox service (compose): no network, read-only, unprivileged. The default there.
-  local      a child process on this machine with the same resource limits but this machine's
-             network and files. Only when EVALBENCH_SANDBOX=local says so.
+  container  the sandbox service (compose): its own container on a network with no route out,
+             read-only, unprivileged. The default there.
+  local      a child process on this machine with the same resource limits and the same network
+             filter, but this machine's files. Only when EVALBENCH_SANDBOX=local says so.
   off        no sandbox configured: python checks are recorded as errors, never run unprotected.
+
+In every mode that runs code, on Linux, the code cannot create a socket (see launcher.py).
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ import asyncio
 
 import httpx
 
-from evalbench.sandbox.runner import SandboxResult, run_python
+from evalbench.sandbox.runner import SandboxBroken, SandboxResult, run_python
 
 __all__ = ["Sandbox", "SandboxResult", "SandboxUnavailable"]
 
@@ -50,7 +53,10 @@ class Sandbox:
                 "no code sandbox configured: run with the compose sandbox, or set EVALBENCH_SANDBOX=local to accept running model code on this machine"
             )
         async with self._local:
-            return await asyncio.to_thread(run_python, code, timeout)
+            try:
+                return await asyncio.to_thread(run_python, code, timeout)
+            except SandboxBroken as e:
+                raise SandboxUnavailable(str(e)) from None
 
     async def health(self) -> bool:
         if not self._client:

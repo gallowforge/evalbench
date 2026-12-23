@@ -1,13 +1,15 @@
-"""Runs untrusted Python in a child process with hard resource limits.
+"""Runs untrusted Python in a child process with hard resource limits and no network.
 
 Every execution gets a fresh, private temporary directory, an empty environment, isolated mode
 (`-I`), and rlimits on CPU time, address space, file size, open files and process count (it cannot
-fork). Output goes to files inside that directory, so the file-size limit caps it too. When this
-process runs as root (the sandbox container), the child runs as a separate unprivileged user, so
-it cannot signal the service or read another execution's files.
+fork). On Linux (x86-64 and arm64) a seccomp filter makes socket() fail, so the code cannot open a
+network connection even where the machine around it could. Output goes to files inside that
+directory, so the file-size limit caps it too. When this process runs as root (the sandbox
+container), the child runs as a separate unprivileged user, so it cannot signal the service or
+read another execution's files.
 
 This is one layer. The compose setup adds the outer wall: the sandbox runs in its own container
-with no route out, a read-only root filesystem and a process cap."""
+on a network with no route out, with a read-only root filesystem and a process cap."""
 
 from __future__ import annotations
 
@@ -24,6 +26,11 @@ TAIL = 2_000
 FILE_LIMIT = 4 * 1024 * 1024
 NOBODY = 65534
 LAUNCHER = Path(__file__).with_name("launcher.py")
+NO_NETWORK = 97  # the launcher's exit code when it could not install the network filter
+
+
+class SandboxBroken(RuntimeError):
+    """The sandbox could not be set up, so the code was not run. Never the answer's fault."""
 
 
 @dataclass
@@ -104,6 +111,8 @@ def run_python(code: str, timeout: float = 5.0, memory_mb: int = 256, uid: int |
                 proc.kill()
                 code_ = proc.wait()
         duration = int((time.monotonic() - started) * 1000)
+        if code_ == NO_NETWORK and "network filter could not be installed" in _read(err_path):
+            raise SandboxBroken(_read(err_path).strip())
         signal_ = -code_ if code_ is not None and code_ < 0 else None
         return SandboxResult(
             exit_code=None if timed_out else code_,
