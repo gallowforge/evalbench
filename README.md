@@ -196,7 +196,7 @@ python3 -m venv .venv && .venv/bin/pip install .
 EVALBENCH_DEMO=1 .venv/bin/evalbench serve     # http://localhost:8484, data in ./data
 ```
 
-`EVALBENCH_DEMO=1` loads the demo workspace on the first start; leave it out for an empty one. Without the sandbox service there is nowhere safe to run model-written code, so Python checks are recorded as errors (an error, not a failure, and resuming the run grades them later). Set `EVALBENCH_SANDBOX=local` to run them in a child process on this machine: on Linux that process cannot open a socket and has the same CPU, memory, file and process limits, but it can read whatever your user can read. Use the compose setup for code from models you do not trust.
+`EVALBENCH_DEMO=1` loads the demo workspace on the first start; leave it out for an empty one. The server listens on every network interface of the machine, behind sign-in; set `EVALBENCH_HOST=127.0.0.1` to keep it to this machine. Without the sandbox service there is nowhere safe to run model-written code, so Python checks are recorded as errors (an error, not a failure, and resuming the run grades them later). Set `EVALBENCH_SANDBOX=local` to run them in a child process on this machine: on Linux that process cannot open a socket and has the same CPU, memory, file and process limits, but it can read whatever your user can read. Use the compose setup for code from models you do not trust.
 
 **Which models work.** Anthropic and OpenAI models through their official SDKs, and anything that speaks the OpenAI chat-completions API: LM Studio, Ollama, vLLM, llama.cpp's server and most hosted gateways.
 
@@ -207,6 +207,7 @@ EVALBENCH_DEMO=1 .venv/bin/evalbench serve     # http://localhost:8484, data in 
 | Variable | Default | Does |
 | --- | --- | --- |
 | `EVALBENCH_DATA` | `./data` (`/data` in Docker) | Where the SQLite file lives |
+| `EVALBENCH_HOST` | `0.0.0.0` | Address to listen on; `127.0.0.1` keeps it to this machine. In compose the published port decides that instead |
 | `EVALBENCH_PORT` | `8484` | Port to listen on |
 | `EVALBENCH_USERNAME` | unset | The owner account's username, instead of choosing it in the browser |
 | `EVALBENCH_PASSWORD` | unset | The owner account's password, instead of creating it in the browser |
