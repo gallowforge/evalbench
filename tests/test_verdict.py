@@ -207,7 +207,7 @@ def test_a_run_cut_short_does_not_count_and_an_archived_model_leaves(tmp_path, f
 
 
 def test_price_spec():
-    assert parse_price("claude-haiku-5-5=1/5") == ("claude-haiku-5-5", 1.0, 5.0)
+    assert parse_price("orion-mini=0.15/0.6") == ("orion-mini", 0.15, 0.6)
     assert parse_price("qwen3:8b=0/0") == ("qwen3:8b", 0.0, 0.0)
     for bad in ("claude-haiku-5-5", "x=1", "x=a/b", "=1/2"):
         with pytest.raises(ValueError):

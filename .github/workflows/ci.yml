@@ -10,14 +10,20 @@ permissions:
 
 jobs:
   python:
-    name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python: ["3.12", "3.14"]
+        include:
+          # The sandbox's socket filter is written per architecture, so arm64 runs the suite too.
+          - os: ubuntu-24.04-arm
+            python: "3.14"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
@@ -35,13 +41,13 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install -e ..
@@ -66,7 +72,7 @@ jobs:
     name: Docker image and compose stack
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build -t ghcr.io/gallowforge/evalbench:latest .
       - name: Start the stack
@@ -74,7 +80,7 @@ jobs:
           EVALBENCH_USERNAME: ci-owner
           EVALBENCH_PASSWORD: ci-only-password
         run: docker compose up -d --wait
-      - name: Sign-in, sandbox isolation, and a full demo load through the sandbox container
+      - name: Sign-in, a full demo load through the sandbox container, and the sandbox's isolation
         run: |
           set -e
           curl -fsS http://localhost:8484/api/health
@@ -88,15 +94,29 @@ jobs:
           import httpx
           def run(code):
               return httpx.post("http://sandbox:8485/run", json={"code": code, "timeout": 5}, timeout=30).json()
-          r = run("import socket; socket.create_connection(('1.1.1.1', 80), timeout=3)")
-          assert r["exit_code"] != 0, r
-          print("sandbox has no route out")
-          r = run("import urllib.request; urllib.request.urlopen('http://evalbench:8484/api/health', timeout=3)")
-          assert r["exit_code"] != 0 and "403" in r["stderr"], r
-          print("the app refuses the sandbox")
+          r = run("import socket; socket.socket()")
+          assert r["exit_code"] != 0 and "PermissionError" in r["stderr"], r
+          print("code in the sandbox cannot open a socket")
           r = run("import os; print(os.getuid())")
           assert r["stdout"].strip().startswith("610"), r
           print("each execution runs as its own user:", r["stdout"].strip())
+          PY
+          # From the sandbox container itself, outside the socket filter: the network around it.
+          docker compose exec -T sandbox python - <<'PY'
+          import socket, urllib.error, urllib.request
+          try:
+              socket.create_connection(("1.1.1.1", 80), timeout=3)
+          except OSError as e:
+              print("the sandbox container has no route out:", e)
+          else:
+              raise SystemExit("the sandbox container reached the internet")
+          try:
+              urllib.request.urlopen("http://evalbench:8484/api/health", timeout=3)
+          except urllib.error.HTTPError as e:
+              assert e.code == 403, e.code
+              print("the app refuses the sandbox container: 403")
+          else:
+              raise SystemExit("the app answered the sandbox container")
           PY
       - name: Logs
         if: failure()

@@ -72,7 +72,7 @@ def parse_model_spec(spec: str) -> dict:
 
 
 def parse_price(spec: str) -> tuple[str, float, float]:
-    """model=in/out in dollars per million tokens, e.g. claude-haiku-5-5=1/5 or qwen3-8b=0/0"""
+    """model=in/out in dollars per million tokens, e.g. orion-mini=0.15/0.6 or qwen3-8b=0/0"""
     model, sep, rest = spec.rpartition("=")
     try:
         if not sep or not model:

@@ -148,3 +148,26 @@ def test_demo_answers_grade_as_labelled(task):
     for variant in ANSWERS[task.id]:
         _, _, passed = asyncio.run(grade(task, variant["text"], SANDBOX))
         assert passed == (variant["q"] >= 2), f"{task.id}/{variant['id']} graded {passed}"
+
+
+def test_there_are_seven_check_types_and_each_can_pass_and_fail():
+    """The README says seven kinds of automatic check. These are the seven, one pass and one
+    fail each, so the count cannot drift from what the engine runs."""
+    from typing import get_args
+
+    from evalbench.suites import CheckType
+
+    cases = {
+        "exact": (dict(expect="36"), "Answer: 36", "Answer: 24", "final_answer"),
+        "contains": (dict(expect=["invoice", "sent"]), "The invoice was sent.", "The invoice is lost.", None),
+        "not_contains": (dict(expect=["refund"]), "Our billing team will review it.", "Your refund is approved.", None),
+        "regex": (dict(pattern=r"^- .+$", flags="m"), "- one bullet", "no bullet", None),
+        "length": (dict(max=5, unit="words"), "Five words at the most", "This one runs to seven words", None),
+        "json": (dict(required=["category"], equals={"urgency": "high"}), '{"category": "bug", "urgency": "high"}', '{"category": "bug", "urgency": "low"}', None),
+        "python": (dict(tests="assert double(4) == 8"), "```python\ndef double(x):\n    return x * 2\n```", "```python\ndef double(x):\n    return x + 2\n```", None),
+    }
+    assert set(get_args(CheckType)) == set(cases) and len(cases) == 7
+    for kind, (fields, good, bad, how) in cases.items():
+        extra = {"extract": how} if how else {}
+        assert check(good, type=kind, **fields, **extra)[0], kind
+        assert not check(bad, type=kind, **fields, **extra)[0], kind
