@@ -650,7 +650,7 @@ function Judges({ v, d, toJudge }: { v: VerdictData; d: Decision; toJudge: numbe
       {rated.length < 2 ? (
         <div className="mt-6">{cta}</div>
       ) : (
-        <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        <div className="mt-8 grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
           <div>
             <div
               className="label flex items-baseline justify-between pb-2.5"

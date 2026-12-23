@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Loader2, SearchX, X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { ApiError, type ModelRef, type Result, type RunStatus } from '../api';
 import { tone } from '../lib/theme';
@@ -362,21 +362,36 @@ export function Stat({ label, value, hint, accent }: { label: string; value: Rea
   );
 }
 
-/** The judge's mark: a hand-drawn loop, drawn on when it appears. */
+/**
+ * A ring drawn by hand around a choice. It is drawn at the size of the box it circles, so the pen
+ * keeps one width all the way round and the line closes on itself whatever shape the box is.
+ */
+const RING = [8, 34, 6, 16, 30, 5, 54, 6, 80, 7, 96, 18, 94, 32, 92, 48, 70, 56, 46, 55, 22, 54, 6, 46, 9, 30, 11, 20, 22, 13, 34, 10];
+
 export function PenRing({ className, color = 'var(--color-mark)' }: { className?: string; color?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState({ w: 100, h: 60 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.offsetWidth && el.offsetHeight) setBox({ w: el.offsetWidth, h: el.offsetHeight });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  const at = RING.map((n, i) => +(i % 2 ? (n * box.h) / 60 : (n * box.w) / 100).toFixed(1));
+  const d = `M${at[0]},${at[1]} C${at.slice(2).join(' ')}`;
+  // The span takes the box; an svg positioned by its edges alone would keep its own proportions instead.
   return (
-    <svg className={cx('pointer-events-none absolute overflow-visible', className)} viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
-      <path
-        pathLength={1}
-        className="animate-draw"
-        d="M8,34 C6,16 30,5 54,6 C80,7 96,18 94,32 C92,48 70,56 46,55 C22,54 6,46 9,30 C11,20 22,13 34,10"
-        fill="none"
-        stroke={color}
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+    <span ref={ref} className={cx('pointer-events-none absolute', className)} aria-hidden>
+      <svg className="block h-full w-full overflow-visible" viewBox={`0 0 ${box.w} ${box.h}`}>
+        <path pathLength={1} className="animate-draw" d={d} fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+      </svg>
+    </span>
   );
 }
 

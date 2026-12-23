@@ -638,28 +638,30 @@ function Rater({
                   onClick={() => setPreference(s.value)}
                   className="group relative flex flex-col items-center gap-2.5 pb-1"
                 >
-                  <span
-                    className={cx(
-                      'grid h-6 w-6 place-items-center rounded-full border-2 transition-all',
-                      on ? 'scale-110 border-ink bg-ink' : 'border-ink/25 bg-panel group-hover:border-ink/60',
-                    )}
-                  >
-                    {on && <span className="h-2 w-2 rounded-full bg-panel" />}
+                  <span className="relative flex w-full flex-col items-center gap-2.5">
+                    <span
+                      className={cx(
+                        'grid h-6 w-6 place-items-center rounded-full border-2 transition-all',
+                        on ? 'scale-110 border-ink bg-ink' : 'border-ink/25 bg-panel group-hover:border-ink/60',
+                      )}
+                    >
+                      {on && <span className="h-2 w-2 rounded-full bg-panel" />}
+                    </span>
+                    <span
+                      className={cx(
+                        'text-center text-[11.5px] leading-tight font-semibold transition-colors sm:text-[13px]',
+                        on ? 'text-ink' : 'text-muted group-hover:text-ink-2',
+                      )}
+                      style={s.side && on ? { color: sideColor(s.side) } : undefined}
+                    >
+                      <span className="sr-only">Verdict: </span>
+                      {s.label}
+                    </span>
+                    {on && <PenRing className="-inset-x-1 -top-3 -bottom-3" />}
                   </span>
-                  <span
-                    className={cx(
-                      'text-center text-[11.5px] leading-tight font-semibold transition-colors sm:text-[13px]',
-                      on ? 'text-ink' : 'text-muted group-hover:text-ink-2',
-                    )}
-                    style={s.side && on ? { color: sideColor(s.side) } : undefined}
-                  >
-                    <span className="sr-only">Verdict: </span>
-                    {s.label}
-                  </span>
-                  <span aria-hidden className="kbd hidden h-[18px] min-w-[18px] text-[10px] md:inline-flex">
+                  <span aria-hidden className="kbd mt-1 hidden h-[18px] min-w-[18px] text-[10px] md:inline-flex">
                     {i + 1}
                   </span>
-                  {on && <PenRing className="-inset-x-1 -top-3 -bottom-1" />}
                 </button>
               );
             })}
