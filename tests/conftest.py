@@ -4,6 +4,7 @@ official SDKs are exercised end to end."""
 
 from __future__ import annotations
 
+import functools
 import socket
 import threading
 import time
@@ -20,14 +21,21 @@ from evalbench.config import Settings
 from evalbench.suites import parse_suite
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITE = parse_suite((ROOT / "evalbench/data/suites/core-battery.yaml").read_text())
-ANSWERS = yaml.safe_load((ROOT / "evalbench/data/demo/answers.yaml").read_text())
+
+
+@functools.cache
+def _battery() -> tuple:
+    """The core battery and its scripted answers, read when a test first asks: importing this
+    file runs no product code, so a mutation run can load it with any function mutated."""
+    suite = parse_suite((ROOT / "evalbench/data/suites/core-battery.yaml").read_text())
+    return suite, yaml.safe_load((ROOT / "evalbench/data/demo/answers.yaml").read_text())
 
 
 def best_answer(prompt: str) -> str:
-    for task in SUITE.tasks:
+    suite, answers = _battery()
+    for task in suite.tasks:
         if task.prompt.strip() == prompt.strip():
-            return max(ANSWERS[task.id], key=lambda v: v["q"])["text"]
+            return max(answers[task.id], key=lambda v: v["q"])["text"]
     return "I am not sure."
 
 

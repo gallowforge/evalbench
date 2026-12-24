@@ -219,10 +219,18 @@ def test_the_gap_can_be_clear_when_the_two_ranges_overlap():
     assert boot.gaps["1-2"][0] > 0, "and the gap is still clear of zero"
 
 
-@pytest.fixture
-def demo_db():
+@pytest.fixture(scope="session")
+def demo_template():
     db = Database(":memory:")
     asyncio.run(load_demo(db, Sandbox()))
+    return db
+
+
+@pytest.fixture
+def demo_db(demo_template):
+    """The demo workspace, loaded once; every test gets its own copy to change."""
+    db = Database(":memory:")
+    demo_template.conn.backup(db.conn)
     return db
 
 
