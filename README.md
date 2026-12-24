@@ -361,6 +361,8 @@ That is 566 tests, and CI runs them on every push. Two more things keep the part
 
 CI also builds the container image, starts the compose stack, signs in, loads the demo through the sandbox container and checks the sandbox's isolation from inside it. That job needs Docker and is not part of `make verify`.
 
+The Python core is also mutation-tested: `make mutation` changes it one small step at a time and counts the changes the tests catch. [docs/mutation-testing.md](docs/mutation-testing.md) has the score and the reason for every change they do not.
+
 ## Limits
 
 - **Platforms.** Evalbench is developed and tested on Linux. CI runs the Python suite on x86-64 with Python 3.12 and 3.14 and on arm64 with Python 3.14, and the browser suites on x86-64 in Chromium. The container image is built for `linux/amd64` and `linux/arm64`; CI starts and tests the compose stack on `linux/amd64` only, so the `linux/arm64` image is built but not exercised. macOS and Windows are not tested: use Docker there. Firefox and Safari are not part of the test runs.

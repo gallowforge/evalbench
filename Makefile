@@ -7,8 +7,12 @@ PY ?= .venv/bin
 NPM := npm --prefix web
 # Extra flags for both Playwright runs, such as PWFLAGS=--workers=1 on a small machine.
 PWFLAGS ?=
+# Mutation testing: flags for mutmut, such as MUTFLAGS=--max-children=2 on a small machine, and the
+# lowest score that passes, a little under the score in docs/mutation-testing.md.
+MUTFLAGS ?=
+MUTATION_MIN ?= 95
 
-.PHONY: setup verify lint test validate web e2e demo shots
+.PHONY: setup verify lint test validate web e2e demo shots mutation
 
 setup:
 	python3 -m venv .venv
@@ -47,3 +51,8 @@ demo:
 shots:
 	$(NPM) run build:demo
 	$(NPM) run readme:shots
+
+# Mutation testing of the Python core (docs/mutation-testing.md). Not part of verify: it takes a while.
+mutation:
+	$(PY)/mutmut run $(MUTFLAGS)
+	$(PY)/python tests/mutation_report.py --min-score $(MUTATION_MIN)

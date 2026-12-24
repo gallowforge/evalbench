@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "mutmut==3.10.0"]
 
 [project.scripts]
 evalbench = "evalbench.cli:main"
@@ -44,6 +44,26 @@ artifacts = ["evalbench/static/**"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+# Mutation testing of the Python core:  make mutation   (docs/mutation-testing.md)
+[tool.mutmut]
+source_paths = ["evalbench"]
+only_mutate = [
+  "evalbench/auth.py",
+  "evalbench/checks.py",
+  "evalbench/config.py",
+  "evalbench/export.py",
+  "evalbench/ratings.py",
+  "evalbench/stats.py",
+  "evalbench/store.py",
+  "evalbench/suites.py",
+  "evalbench/verdict.py",
+]
+also_copy = ["README.md", "examples", "docs"]
+pytest_add_cli_args_test_selection = ["tests", "--ignore=tests/test_sandbox.py"]
+# A mutant may run five times as long as its tests take unmutated, plus 25 seconds; then it counts as caught.
+timeout_multiplier = 5.0
+timeout_constant = 5.0
 
 [tool.ruff]
 line-length = 110
