@@ -93,7 +93,8 @@ The README's "Stack and layout" lists the Python modules one by one.
 | Demo smoke | `make demo` | Chromium. Builds the static demo and serves it locally |
 | Lint and types | `make lint` | Nothing else |
 | Bundled suites | `make validate` | Nothing else |
-| Mutation | `make mutation` | Nothing else, and patience: see below |
+| Mutation | `make mutation` | Linux with bubblewrap, and patience: see below |
+| The sandbox of the mutation run | `make sandbox` | Linux with bubblewrap; without it there is nothing to test |
 
 One file or one test: `.venv/bin/pytest tests/test_checks.py`, `.venv/bin/pytest -k wilson`, `npm --prefix web test -- verdict`.
 
@@ -113,7 +114,9 @@ make mutation                              # one worker for every core
 make mutation MUTFLAGS=--max-children=3    # three at a time
 ```
 
-It prints the score for each module and writes `mutants/report.txt`, with the change behind every mutant that was not caught, and it fails when the score is under the bar in the `Makefile`. A full run takes about a quarter of an hour on a desktop machine; a run that is stopped carries on where it left off. It is not part of `make verify` or of CI on a push: a workflow runs it once a week and on request.
+It prints the score for each module and writes `.mutation/tree/mutants/report.txt`, with the change behind every mutant that was not caught, and it fails when the score is under the bar in the `Makefile`. A full run takes about a quarter of an hour on a desktop machine; a run that is stopped carries on where it left off. It is not part of `make verify` or of CI on a push: a workflow runs it once a week and on request.
+
+**A changed step can delete files.** The run executes code that nobody has read, with your rights. So it happens in a sandbox, [scripts/mutation-sandbox.sh](scripts/mutation-sandbox.sh): the file system is read-only, `/tmp` and every home folder are private and empty, there is no network, and the one folder it can change is a copy of the clone in `.mutation/tree/`. That needs Linux with bubblewrap installed. Where there is no sandbox, macOS included, `make mutation` refuses to start; run the `mutation` workflow in your fork instead. Do not run mutmut without the sandbox.
 
 If your change adds a survivor, write the test that catches it, or add it to the table in the doc with the reason it cannot be caught.
 

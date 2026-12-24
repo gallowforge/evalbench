@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`make mutation` runs only in a sandbox.** It runs the code with one step changed at a time, and nothing kept a changed step from deleting or overwriting files outside the tests. No such change is known in this project; in another one, Verbatim, a run deleted everything its user had in `/tmp`. The run now sees a read-only file system, a private `/tmp` and home folder and no network, and can change only a copy of the clone. It needs Linux with bubblewrap. Without a sandbox, on macOS included, it refuses to start and says why.
+
 ## 2.1.1
 
 - An `Answer:` line whose answer is in bold or italics is read without the marks. `Answer: **Monday**`, `**Answer: Monday**` and `Answer: *Monday*` were read as `Monday**`, `Monday**` and `Monday*`, so an `exact` check failed a right answer with `expected "Monday", got "Monday**"`. A number passed anyway, because a lone number is compared by value. `**Answer:** Monday` was already read correctly, and an answer that starts with an underscore or an asterisk of its own, such as `Answer: __init__`, now keeps it.

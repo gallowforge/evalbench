@@ -19,3 +19,4 @@ dist/
 *.tsbuildinfo
 docs/readme/build/
 mutants/
+.mutation/

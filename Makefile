@@ -12,7 +12,7 @@ PWFLAGS ?=
 MUTFLAGS ?=
 MUTATION_MIN ?= 95
 
-.PHONY: setup verify lint test validate web e2e demo shots mutation
+.PHONY: setup verify lint test sandbox validate web e2e demo shots mutation
 
 setup:
 	python3 -m venv .venv
@@ -20,7 +20,7 @@ setup:
 	$(NPM) ci
 	cd web && npx playwright install chromium
 
-verify: lint test validate web e2e demo
+verify: lint test sandbox validate web e2e demo
 	@echo "All checks passed."
 
 lint:
@@ -52,7 +52,16 @@ shots:
 	$(NPM) run build:demo
 	$(NPM) run readme:shots
 
-# Mutation testing of the Python core (docs/mutation-testing.md). Not part of verify: it takes a while.
+# Shows that a changed step cannot get out of the sandbox `make mutation` runs in. Status 77: no sandbox can be made
+# on this machine, so there is nothing to test, and `make mutation` refuses to start.
+sandbox:
+	@scripts/mutation-sandbox-test.sh || test $$? -eq 77
+
+# Mutation testing of the Python core (docs/mutation-testing.md). Not part of verify: it takes a while. A changed
+# step can delete files, so mutmut only ever runs through scripts/mutation-sandbox.sh.
+MUTATION_SANDBOX = scripts/mutation-sandbox.sh --read "$$($(PY)/python -c 'import sys; print(sys.prefix)')" \
+	--read "$$($(PY)/python -c 'import sys; print(sys.base_prefix)')" \
+	--read "$$($(PY)/python -c 'import os, sys; print(os.path.dirname(os.path.dirname(os.path.realpath(sys.executable))))')"
 mutation:
-	$(PY)/mutmut run $(MUTFLAGS)
-	$(PY)/python tests/mutation_report.py --min-score $(MUTATION_MIN)
+	$(MUTATION_SANDBOX) $(PY)/python -m mutmut run $(MUTFLAGS)
+	$(MUTATION_SANDBOX) $(PY)/python tests/mutation_report.py --min-score $(MUTATION_MIN)
