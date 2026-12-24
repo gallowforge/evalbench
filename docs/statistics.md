@@ -33,7 +33,7 @@ P(i is preferred to j) = s_i / (s_i + s_j)
 
 **The prior.** Every model also plays one virtual game against a fixed reference of strength 1, and draws it. This adds `0.5 * log(s_i) - log(1 + s_i)` to the log-likelihood for each model, which is strictly concave in `log s_i`. The plain Bradley-Terry likelihood has no maximum when a model has won, or lost, every comparison, and no unique one when the comparisons fall into separate groups. With the virtual draw there is exactly one maximum whatever the data, so an unbeaten model gets a finite rating. The price is a pull towards the middle worth one drawn game, which matters with a handful of ratings and vanishes with many.
 
-**The fit.** Newton's method on the penalised log-likelihood in `log s`, with the step halved whenever it would not go uphill. It stops when no log-strength would move by more than `1e-10`; on the demo's 151 triage ratings, which two scripted judges gave and no person, that takes 7 steps. If a fit does not converge it is reported as not converged and never shown as if it had.
+**The fit.** Newton's method on the penalised log-likelihood in `log s`, with the step halved whenever it would not go uphill. It stops when no log-strength would move by more than `1e-10`; on the demo's 151 triage ratings, which two scripted judges gave and no person, that takes 7 steps. With thousands of one-sided judgements between two models, rounding alone can keep the steps a few times above that limit. Close to the maximum every step should be far smaller than the one before, so a step under `1e-6` that is no smaller than the last one is rounding, and the fit has arrived. The result carries a `converged` flag, false for a fit that did not get there. The tests read it; the pages and the API do not show it.
 
 **The scale.** `rating_i = 1000 + 400 * log10(s_i / g)`, where `g` is the geometric mean of the fitted strengths. 1000 is the average model, and 400 points is 10 to 1 odds of being preferred. A rating is relative to the models it was fitted with; it is not comparable across suites.
 
@@ -93,6 +93,7 @@ If model A was only ever judged against B, and C only against D, no judgement sa
 | At the maximum, observed wins equal expected wins for every model | `test_the_fit_solves_the_likelihood_equations` |
 | Newton's method and Hunter's minorise-maximise iteration reach the same strengths | `test_newton_and_minorise_maximise_agree` |
 | An unbeaten model is finite with the prior, and reported as not converged without it | `test_without_the_prior_an_unbeaten_model_has_no_fit_and_says_so` |
+| A record of 7,991 judgements to none still converges, on the solution of its likelihood equation | `test_thousands_of_one_sided_judgements_converge_where_rounding_hides_the_last_steps` |
 | Separate groups are found, and no gap is reported between them | `test_models_that_nothing_links_are_reported_as_separate_groups` |
 | A bootstrap interval equals the one worked out from the binomial distribution | `test_bootstrap_interval_by_hand` |
 | Same ratings, same interval; another seed, another interval | `test_bootstrap_is_seeded` |

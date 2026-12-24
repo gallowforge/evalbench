@@ -817,6 +817,21 @@ def test_one_newton_step_by_hand_and_the_step_limit():
     assert fit([(1, 2, 1.0), (2, 1, 1.0)], players=[1, 2, 3], prior=0) == Fit({1: 1.0, 2: 1.0, 3: 1.0}, 1, False)
 
 
+def test_thousands_of_one_sided_judgements_converge_where_rounding_hides_the_last_steps():
+    # The lower model's strength is 1/s by symmetry, and the likelihood equation for s is
+    # n / (s^2 + 1) = s / (1 + s) - 1/2. With these n the last steps are rounding noise of a few
+    # 1e-10, just above the tolerance, and never get smaller.
+    for n in (7991, 9000, 20000):
+        f = fit([(1, 2, 1.0)] * n)
+        s = f.strength[1]
+        assert f.converged and f.steps < 20, n
+        assert f.strength[2] == pytest.approx(1 / s, rel=1e-8)
+        assert n / (s * s + 1) == pytest.approx(s / (1 + s) - 0.5, rel=1e-8)
+    # A step that stops shrinking while it is still large is no arrival: without the prior the
+    # same record has no maximum, however long it is.
+    assert not fit([(1, 2, 1.0)] * 7991, prior=0).converged
+
+
 def test_a_step_that_overshoots_is_halved_until_it_climbs():
     games = [(1, 2, 1.0)] * 3 + [(2, 1, 1.0)]
     cold = fit(games)

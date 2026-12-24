@@ -80,6 +80,7 @@ export type Game = [number, number, number];
 export const ROUNDS = 1000; // bootstrap resamples behind every interval
 export const MIN_TASKS = 12; // judged tasks needed before an interval is shown
 const TOLERANCE = 1e-10;
+const ROUNDING = 1e-6; // under this, a step that is no smaller than the one before it is rounding noise
 const MAX_STEPS = 100;
 
 export interface Fit {
@@ -177,6 +178,7 @@ export function fit(games: Game[], { players = [], prior = 1, start }: FitOption
 
   if (!free.length) return done(0, true);
   let now = value(theta);
+  let before = Infinity;
   for (let step = 1; step <= MAX_STEPS; step++) {
     const gradient: number[] = [];
     const curvature = free.map(() => new Array<number>(free.length).fill(0));
@@ -198,6 +200,9 @@ export function fit(games: Game[], { players = [], prior = 1, start }: FitOption
     const move = solve(curvature, gradient);
     if (!move) return done(step, false);
     const size = Math.max(...move.map(Math.abs));
+    // A tiny step that stops shrinking is rounding: see `fit` in ratings.py.
+    const arrived = size < TOLERANCE || (size >= before && size < ROUNDING);
+    before = size;
     // Newton's step, halved until it does not go downhill; the slack absorbs rounding near the top.
     let scale = 1;
     let trial: number[];
@@ -206,12 +211,12 @@ export function fit(games: Game[], { players = [], prior = 1, start }: FitOption
       trial = [...theta];
       free.forEach((i, row) => (trial[i] += scale * move[row]));
       then = value(trial);
-      if (size < TOLERANCE || then >= now - 1e-12 * (1 + Math.abs(now)) || scale < 1e-9) break;
+      if (arrived || then >= now - 1e-12 * (1 + Math.abs(now)) || scale < 1e-9) break;
       scale /= 2;
     }
     theta = trial;
     now = then;
-    if (size < TOLERANCE) return done(step, true);
+    if (arrived) return done(step, true);
   }
   return done(MAX_STEPS, false);
 }

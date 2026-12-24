@@ -235,6 +235,7 @@ Game = tuple[int, int, float]  # (model A, model B, score of A): 1 = A preferred
 ROUNDS = 1000  # bootstrap resamples behind every interval
 MIN_TASKS = 12  # judged tasks needed before an interval is shown
 TOLERANCE = 1e-10  # the fit stops when no log-strength moves more than this in one step
+ROUNDING = 1e-6  # under this, a step that is no smaller than the one before it is rounding noise
 MAX_STEPS = 100  # Newton steps; a fit that has a maximum reaches it in under ten
 
 def matches(db: Database, suite_id: str) -> tuple[list[Game], list[str]]:
@@ -351,7 +352,7 @@ def fit(
 
     if not free:
         return done(0, True)
-    now = value(theta)
+    now, before = value(theta), math.inf
     for step in range(1, max_steps + 1):
         gradient = []
         curvature = [[0.0] * len(free) for _ in free]
@@ -373,6 +374,11 @@ def fit(
         if move is None:
             return done(step, False)
         size = max(abs(d) for d in move)
+        # Close to the maximum each step is about the square of the one before. With thousands of
+        # one-sided judgements rounding keeps the steps above the tolerance: when a tiny step stops
+        # shrinking, the fit is as close to the maximum as these numbers can say.
+        arrived = size < tolerance or before <= size < ROUNDING
+        before = size
         # Newton's step, halved until it does not go downhill. The likelihood is concave, so a
         # short enough step always goes up; the slack only absorbs rounding near the top.
         scale = 1.0
@@ -381,11 +387,11 @@ def fit(
             for row, i in enumerate(free):
                 trial[i] += scale * move[row]
             then = value(trial)
-            if size < tolerance or then >= now - 1e-12 * (1 + abs(now)) or scale < 1e-9:
+            if arrived or then >= now - 1e-12 * (1 + abs(now)) or scale < 1e-9:
                 break
             scale /= 2
         theta, now = trial, then
-        if size < tolerance:
+        if arrived:
             return done(step, True)
     return done(max_steps, False)
 

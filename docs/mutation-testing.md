@@ -76,7 +76,7 @@ Each one was read. None changes what Evalbench does; they fall into eight groups
 
 The three that timed out are endless loops (two in the fit's step halving, one in the union-find behind `groups`), which is the right way for them to be caught.
 
-The largest group in the fit is the test `size < tolerance` and the slack around it. While reading those I measured one limit of the fit that no test covers: when one model has won about 8,000 judgements against another and lost none, the last Newton step is rounding noise of about `4e-10`, above the tolerance of `1e-10`, and the fit is reported as not converged although it has reached its maximum. The ratings it would show are right; the page says the fit did not converge instead. A record like that is far outside what a team of judges produces, so the fit is left as it is.
+The largest group in the fit is the test `size < tolerance` and the slack around it. Reading those showed one more fault: when one model had won about 8,000 judgements against another and lost none, the last steps were rounding noise of a few `1e-10`, just above the tolerance, and a fit that had reached its maximum was returned as not converged. The fit now recognises that, and the [changelog](../CHANGELOG.md) has the details.
 
 ## The weekly run
 

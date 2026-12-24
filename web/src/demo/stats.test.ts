@@ -105,6 +105,16 @@ describe('summaries and ratings', () => {
     expect(withBystander.get(5)).toBeCloseTo(1000, 9);
   });
 
+  it('converges on thousands of one-sided judgements, and still not without the prior', () => {
+    const record = Array<Game>(7991).fill([1, 2, 1]);
+    const fitted = fit(record);
+    expect(fitted.converged).toBe(true);
+    expect(fitted.steps).toBeLessThan(20);
+    expect(fitted.strength.get(1)).toBeCloseTo(127.412147944, 6);
+    expect(bradleyTerry(record).get(1)).toBeCloseTo(1842.0843349, 6);
+    expect(fit(record, { prior: 0 }).converged).toBe(false);
+  });
+
   it('keeps models that nothing links in separate groups', () => {
     const apart: Game[] = [...Array<Game>(5).fill([1, 2, 1]), [3, 4, 0], [3, 4, 0], [3, 4, 1]];
     expect(groups(apart)).toEqual([
