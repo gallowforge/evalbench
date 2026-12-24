@@ -348,7 +348,9 @@ def fit(
         return v
 
     def done(steps: int, converged: bool) -> Fit:
-        return Fit({p: math.exp(theta[at[p]]) for p in names}, steps, converged)
+        # Without a prior a model that never lost has no finite strength. Its log-strength is held
+        # inside what a float can carry, so the caller gets `converged` False and not a crash.
+        return Fit({p: math.exp(max(-700.0, min(700.0, theta[at[p]]))) for p in names}, steps, converged)
 
     if not free:
         return done(0, True)

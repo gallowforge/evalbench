@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.1.1
 
 - An `Answer:` line whose answer is in bold or italics is read without the marks. `Answer: **Monday**`, `**Answer: Monday**` and `Answer: *Monday*` were read as `Monday**`, `Monday**` and `Monday*`, so an `exact` check failed a right answer with `expected "Monday", got "Monday**"`. A number passed anyway, because a lone number is compared by value. `**Answer:** Monday` was already read correctly, and an answer that starts with an underscore or an asterisk of its own, such as `Answer: __init__`, now keeps it.
 - The Bradley-Terry fit marks itself as converged when it has reached its maximum, also when one model has won thousands of judgements and lost none. From 7,991 wins to 0, rounding could keep the last steps just above the fit's tolerance, so its `converged` flag was false although the ratings were right. No page and no API response carries that flag. The fit now also stops when a step under 1e-6 is no smaller than the one before. The server and the demo changed together, and a record that converged before keeps its rating to within a millionth of a point.
+- Fitting ratings without the prior (`fit(prior=0)`) no longer crashes on some records in which models never lost. Their strengths have no maximum and could run past what a float can hold; the fit now reports `converged` as false with finite numbers, as its documentation says. Evalbench itself always fits with the prior, so no page was affected.
 - The Python core is mutation-tested. `make mutation` changes the modules that decide a result, one small step at a time, and runs the tests against every change; [docs/mutation-testing.md](docs/mutation-testing.md) has the scope, the score and the reason for every change the tests do not catch. A workflow runs it once a week and on request, and fails if the score drops.
-- The Python suite grew from 170 tests to 411, written against the changes the first mutation run let through: the exports record by record, the run pages and the scoreboard, the model and suite stores, the settings, sign-in, the wording of every error a suite or a rating can produce, and the fit's edge cases worked by hand.
+- The Python suite grew from 170 tests to 412, written against the changes the first mutation run let through: the exports record by record, the run pages and the scoreboard, the model and suite stores, the settings, sign-in, the wording of every error a suite or a rating can produce, and the fit's edge cases worked by hand.
 - [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up a clone, what each test suite needs, what CI runs and what a change needs before it is merged.
-- The README counts the tests that run now: 568 in CI (411 Python, 106 web unit, 19 end-to-end and 32 demo smoke).
+- The README counts the tests that run now: 570 in CI (412 Python, 107 web unit, 19 end-to-end and 32 demo smoke).
 
 ## 2.1.0
 

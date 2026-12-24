@@ -125,6 +125,17 @@ def test_without_the_prior_an_unbeaten_model_has_no_fit_and_says_so():
     assert fit([(1, 2, 1.0)] * 8).converged
 
 
+def test_without_the_prior_a_chain_of_unbeaten_models_is_reported_and_does_not_crash():
+    """Every strength runs off to infinity here, past what a float can hold in either direction."""
+    games = [(2, 6, 1.0), (5, 2, 0.0), (3, 6, 1.0), (2, 6, 1.0), (4, 5, 0.0), (3, 2, 0.0), (5, 4, 1.0), (1, 2, 1.0)]
+    for record in (games, [(a, b, 1 - s) for a, b, s in games]):
+        result = fit(record, prior=0)
+        assert not result.converged
+        assert all(0 < s < math.inf for s in result.strength.values())
+        assert all(math.isfinite(r) for r in result.ratings().values())
+    assert fit(games).converged
+
+
 def test_ratings_ignore_side_and_order():
     games = [(1, 2, 1.0), (1, 2, 0.0), (2, 1, 1.0), (3, 1, 0.5), (2, 3, 1.0)]
     flipped = [(b, a, 1 - s) for a, b, s in games]

@@ -115,6 +115,26 @@ describe('summaries and ratings', () => {
     expect(fit(record, { prior: 0 }).converged).toBe(false);
   });
 
+  it('reports a chain of unbeaten models without a prior as finite numbers', () => {
+    // The strengths run off to infinity here, past what a float can hold in either direction.
+    const chain: Game[] = [
+      [2, 6, 1],
+      [5, 2, 0],
+      [3, 6, 1],
+      [2, 6, 1],
+      [4, 5, 0],
+      [3, 2, 0],
+      [5, 4, 1],
+      [1, 2, 1],
+    ];
+    for (const record of [chain, chain.map(([a, b, s]): Game => [a, b, 1 - s])]) {
+      const result = fit(record, { prior: 0 });
+      expect(result.converged).toBe(false);
+      expect([...result.strength.values()].every((s) => s > 0 && Number.isFinite(s))).toBe(true);
+      expect([...bradleyTerry(record, 0).values()].every(Number.isFinite)).toBe(true);
+    }
+  });
+
   it('keeps models that nothing links in separate groups', () => {
     const apart: Game[] = [...Array<Game>(5).fill([1, 2, 1]), [3, 4, 0], [3, 4, 0], [3, 4, 1]];
     expect(groups(apart)).toEqual([

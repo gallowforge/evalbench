@@ -171,7 +171,7 @@ export function fit(games: Game[], { players = [], prior = 1, start }: FitOption
     return v;
   };
   const done = (steps: number, converged: boolean): Fit => ({
-    strength: new Map(names.map((p, k) => [p, Math.exp(theta[k])])),
+    strength: new Map(names.map((p, k) => [p, Math.exp(Math.max(-700, Math.min(700, theta[k])))])), // a strength with no maximum stays a number
     steps,
     converged,
   });
