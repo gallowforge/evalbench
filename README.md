@@ -347,14 +347,14 @@ make verify
 
 | Suite | Tests | Command | What it holds |
 | --- | --- | --- | --- |
-| Python | 170 | `pytest` | Suite parsing and its error messages, each of the seven check types passing and failing, the verdict rule, the Bradley-Terry fit and its ranges against cases worked by hand, pair blindness and balance, the sandbox (no socket, no fork, memory and output caps, timeouts, tricks that skip the tests), the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, exports, the CLI gates, and the terminal session in this README replayed against the stand-in models |
+| Python | 410 | `pytest` | Suite parsing and its error messages, each of the seven check types passing and failing, the verdict rule, the Bradley-Terry fit and its ranges against cases worked by hand, pair blindness and balance, the sandbox (no socket, no fork, memory and output caps, timeouts, tricks that skip the tests), the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, exports, the CLI gates, and the terminal session in this README replayed against the stand-in models |
 | Web unit | 105 | `npm --prefix web test` | The verdict rule's twin and every sentence the verdict page says, read against the demo data. The statistics twin, held to values the server printed. Chart label placement, formatting, the Markdown sanitiser, and the live demo's in-browser adapter against the server's answers |
 | End to end | 19 | `make e2e` | Playwright against the built app served by the Python package: the verdict following the bar, a complete blind rating with no model name on screen, editing a suite, exports, sign-in, a phone layout where nothing runs off the side, and axe checks of every screen against WCAG 2.1 AA in both themes |
 | Demo smoke | 32 | `make demo` | Playwright against the static demo, served under `/evalbench/` the way GitHub Pages serves it, in dark and light at 1280 and 390 pixels wide: every route from a deep link, reloads, a replayed run, a rating, the downloads. Any console error, failed request, call to a server, sideways overflow or printed calendar date fails the run |
 | Lint and types | | `make lint` | Ruff for Python; Prettier and TypeScript strict mode for the web app |
 | Bundled suites | 3 files | `make validate` | The two bundled suites and the template parse without an error |
 
-That is 326 tests, and CI runs them on every push. Two more things keep the parts honest with each other:
+That is 566 tests, and CI runs them on every push. Two more things keep the parts honest with each other:
 
 - **One rule, two languages.** The verdict rule exists in Python for the server and in TypeScript for the live demo. Both run the same 33 cases from [`tests/verdict-cases.json`](tests/verdict-cases.json), so the browser and the server cannot disagree about the pick.
 - **The demo is graded, not written.** Every scripted demo answer is graded by the real engine, and the tests require every model to end on the score, the cost and the pick this README quotes.

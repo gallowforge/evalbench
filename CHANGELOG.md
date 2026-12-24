@@ -3,6 +3,8 @@
 ## Unreleased
 
 - An `Answer:` line whose answer is in bold or italics is read without the marks. `Answer: **Monday**`, `**Answer: Monday**` and `Answer: *Monday*` were read as `Monday**`, `Monday**` and `Monday*`, so an `exact` check failed a right answer with `expected "Monday", got "Monday**"`. A number passed anyway, because a lone number is compared by value. `**Answer:** Monday` was already read correctly, and an answer that starts with an underscore or an asterisk of its own, such as `Answer: __init__`, now keeps it.
+- The Python suite grew from 170 tests to 410, written against the changes the first mutation run let through: the exports record by record, the run pages and the scoreboard, the model and suite stores, the settings, sign-in, the wording of every error a suite or a rating can produce, and the fit's edge cases worked by hand.
+- The README counts the tests that run now: 566 in CI (410 Python, 105 web unit, 19 end-to-end and 32 demo smoke).
 
 ## 2.1.0
 

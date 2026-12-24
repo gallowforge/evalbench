@@ -242,3 +242,351 @@ def test_headless_run_names_the_model_to_use(tmp_path, fake_server, monkeypatch,
     with pytest.raises(SystemExit) as refused:
         main([*common, "--price", "good-model=-1/5"])
     assert isinstance(refused.value.code, str) and "price" in refused.value.code
+
+
+def test_money_and_ratios_at_the_edges_of_each_format():
+    # three decimals under ten cents, two from there up, none from a hundred dollars
+    assert [money(x) for x in (0.0949, 0.095, 0.5, 0.995, 1.995, 99.995, 999.5)] == ["$0.095", "$0.10", "$0.50", "$0.99", "$2.00", "$100", "$1,000"]
+    assert [times(x) for x in (9.0, 9.94, 9.95, 10.4, 99.6)] == ["9x", "9.9x", "10x", "10x", "100x"]
+    assert [share(x) for x in (0.3333, 0.5)] == ["33.3%", "50%"]
+
+
+def test_need_is_the_bar_rounded_up_and_never_below_zero():
+    assert [need(0.9, n) for n in (0, 1, 10, 19, 20, 24)] == [0, 1, 9, 18, 18, 22]
+    assert need(0.7, 10) == 7, "0.7 * 10 is 7.000000000000001 in floating point, and it still needs 7"
+    assert need(1, 3) == 3 and need(0.0001, 3) == 1 and need(-1, 3) == 0
+
+
+def test_wilson_by_hand():
+    # 8 of 10 at z = 1.96: centre (0.8 + 0.19208) / 1.38416, half-width 1.96 * sqrt(0.016 + 0.009604) / 1.38416
+    assert wilson(8, 10) == [0.4902, 0.9433]
+    assert wilson(0, 5) == [0.0, 0.4345] and wilson(5, 5) == [0.5655, 1.0]
+    assert wilson(1, 2, z=1.0) == [0.2113, 0.7887]
+    assert wilson(0, 0) is None
+
+
+def _model(mid, label, passed, cost, latency, attempted=10):
+    return {"id": mid, "label": label, "passed": passed, "attempted": attempted, "cost": cost, "latency_ms": latency}
+
+
+def test_the_terminal_says_how_the_pick_is_paid_for():
+    free = [_model(1, "Home", 9, 0, 1500), _model(2, "Cloud", 10, 2.5, 400)]
+    assert explain(free, decide(free, 0.9, "cost")) == [
+        "Use Home: 9 of 10 right at the 90% bar, no API bill.",
+        "Cloud gets 10 of 10, for $2.50 per 1,000 answers.",
+        "It clears the bar with nothing to spare: one more miss and it would not.",
+    ]
+    # With no price on anything, the most accurate model is the pick and the line says why it has no cost.
+    unpriced = [_model(1, "Home", 9, None, 1500), _model(2, "Cloud", 10, None, 400)]
+    assert explain(unpriced, decide(unpriced, 0.8, "cost")) == [
+        "Use Cloud: 10 of 10 right at the 80% bar, price not set.",
+        "Not ranked for want of a price: Cloud, Home.",
+    ]
+    # The more accurate model has no price to compare, so nothing is said about what it would cost.
+    mixed = [_model(1, "Home", 9, 0.4, 1500), _model(2, "Cloud", 10, None, 400)]
+    assert explain(mixed, decide(mixed, 0.8, "cost")) == [
+        "Use Home: 9 of 10 right at the 80% bar, $0.40 per 1,000 answers.",
+        "Cloud gets 10 of 10.",
+        "Not ranked for want of a price: Cloud.",
+    ]
+    cheap = [_model(1, "Home", 9, 1, 1500), _model(2, "Cloud", 10, 0, 400)]
+    assert explain(cheap, decide(cheap, 0.8, "cost")) == ["Use Cloud: 10 of 10 right at the 80% bar, no API bill."]
+
+
+def test_the_terminal_on_speed():
+    models = [_model(1, "Quick", 9, 3.0, 450), _model(2, "Slow", 10, 0.5, 2100), _model(3, "Unclocked", 9, 0.1, None)]
+    assert explain(models, decide(models, 0.9, "speed")) == [
+        "Use Quick: 9 of 10 right at the 90% bar, 0.5 s per answer.",
+        "Slow gets 10 of 10.",
+        "It clears the bar with nothing to spare: one more miss and it would not.",
+        "Not ranked for want of a measured speed: Unclocked.",
+    ]
+    assert explain(models[2:], decide(models[2:], 0.9, "speed")) == [
+        "Use Unclocked: 9 of 10 right at the 90% bar, speed not measured.",
+        "It clears the bar with nothing to spare: one more miss and it would not.",
+        "Not ranked for want of a measured speed: Unclocked.",
+    ]
+    assert explain(models[:1], decide(models[:1], 0.5, "speed")) == ["Use Quick: 9 of 10 right at the 50% bar, 0.5 s per answer."]
+
+
+def test_a_model_that_is_no_more_accurate_than_the_pick_is_not_mentioned():
+    # Both get 9 of 10. The cheaper one is the pick, and the other is not "the more accurate model".
+    level = [_model(1, "Dear", 9, 2.0, 400), _model(2, "Cheap", 9, 0.5, 400)]
+    decision = decide(level, 0.8, "cost")
+    assert (decision["pick"], decision["best"]) == (2, 2)
+    assert explain(level, decision) == ["Use Cheap: 9 of 10 right at the 80% bar, $0.50 per 1,000 answers."]
+    # The most accurate model on fewer examples than the pick: its share decides, not its count.
+    fewer = [_model(1, "Pick", 9, 0.5, 400), _model(2, "Sharp", 5, 2.0, 400, attempted=5)]
+    assert explain(fewer, decide(fewer, 0.8, "cost"))[1] == "Sharp gets 5 of 5, at 4x the price."
+    # "Most accurate" by the rule's own ordering can be a different model with the same share as the pick.
+    decision = {**decide(level, 0.8, "cost"), "best": 1}
+    assert explain(level, decision) == ["Use Cheap: 9 of 10 right at the 80% bar, $0.50 per 1,000 answers."]
+
+
+def test_no_pick_names_the_closest_model_and_how_far_short_it_is():
+    models = [_model(1, "Near", 7, 1.0, 400), _model(2, "Far", 3, 0.1, 400)]
+    assert explain(models, decide(models, 0.9, "cost")) == [
+        "No model reaches the 90% bar.",
+        "Closest: Near with 7 of 10 right, 2 short.",
+    ]
+
+
+def test_cost_counts_only_answers_that_reported_both_token_counts():
+    rows = [
+        {"status": "done", "input_tokens": 1000, "output_tokens": 100},
+        {"status": "done", "input_tokens": 500, "output_tokens": None},
+        {"status": "done", "input_tokens": None, "output_tokens": 50},
+        {"status": "error", "input_tokens": 9000, "output_tokens": 9000},
+    ]
+    assert cost_per_1k(rows, 2, 10) == 3.0, "(1000 * 2 + 100 * 10) per answer, over a million tokens, times 1,000 answers"
+    assert cost_per_1k(rows, 2, None) is None and cost_per_1k(rows, None, None) is None
+    assert cost_per_1k(rows[1:], 2, 10) is None and cost_per_1k([], 2, 10) is None
+    assert cost_per_1k([{"status": "done", "input_tokens": 0, "output_tokens": 0}], 2, 10) == 0.0
+    assert cost_per_1k([{"status": "done", "input_tokens": 1, "output_tokens": 1}], 1, 1) == 0.002
+    assert cost_per_1k([{"status": "done", "input_tokens": 1, "output_tokens": 0}], 0.1234, 5) == 0.000123
+
+
+# ---------- the verdict page, on the hand-made workspace of tests/workspace.py ----------
+
+
+def test_the_verdict_page_from_six_answers():
+    from evalbench.verdict import verdict
+    from tests.workspace import tiny_workspace
+
+    db, ids = tiny_workspace()
+    a, b, first = ids["alpha"], ids["beta"], ids["first"]
+    assert verdict(db, "nope") is None
+    page = verdict(db, "mini")
+    human = page.pop("human")
+    assert page == {
+        "suite": {
+            "id": "mini", "title": "Mini job", "description": "Two graded tasks and one for the judges.", "bar": 0.5,
+            "exists": True,
+            "tasks": [{"id": "sum", "title": "A sum", "category": "maths"}, {"id": "capital", "title": "capital", "category": "facts"}],
+            "ungraded": 1,
+        },
+        "models": [
+            {
+                "id": a, "label": "Alpha", "color": "#2a78d6", "provider": "anthropic", "model": "alpha-1", "price_in": 3.0,
+                "price_out": 15.0, "archived": False, "run_id": first, "run_label": "first", "run_at": "2026-01-02T03:00:00Z",
+                "passed": 2, "attempted": 2, "pass_rate": 1.0, "interval": [0.3424, 1.0], "errors": 0, "latency_ms": 120,
+                # tokens are averaged over all three answers: (20 + 24 + 12) / 3 in, (2 + 1 + 5) / 3 out,
+                # and (56 * 3 + 8 * 15) / 3 answers / 1,000 is the cost of 1,000 answers
+                "input_tokens": 18.7, "output_tokens": 2.7, "cost": 0.096,
+                "categories": {"maths": [1, 1], "facts": [1, 1]},
+                "tasks": {"sum": {"ok": True, "result_id": 1}, "capital": {"ok": True, "result_id": 3}},
+            },
+            {
+                "id": b, "label": "Beta", "color": "#eb6834", "provider": "openai-compatible", "model": "beta-1", "price_in": 0.0,
+                "price_out": 0.0, "archived": False, "run_id": first, "run_label": "first", "run_at": "2026-01-02T03:00:00Z",
+                "passed": 0, "attempted": 2, "pass_rate": 0.0, "interval": [0.0, 0.6576], "errors": 1, "latency_ms": 400.0,
+                "input_tokens": 24.0, "output_tokens": 7.0, "cost": 0.0,
+                "categories": {"maths": [0, 1], "facts": [0, 1]},
+                # each miss names the first check the answer failed
+                "tasks": {"sum": {"ok": False, "result_id": 2, "why": "Exact answer"},
+                          "capital": {"ok": False, "result_id": 4, "why": "Length (words)"}},
+            },
+        ],
+        "history": [{
+            "run_id": first, "label": "first", "created_at": "2026-01-02T03:00:00Z",
+            "models": {a: {"passed": 2, "attempted": 2, "cost": 0.096, "latency_ms": 120},
+                       b: {"passed": 0, "attempted": 2, "cost": 0.0, "latency_ms": 400.0}},
+        }],
+        "runs": 1,
+        "decision": {
+            "bar": 0.5, "objective": "cost", "pick": a, "order": [a], "best": a, "unranked": [],
+            "rows": {a: {"need": 1, "margin": 1, "clears": True, "beaten_by": []},
+                     b: {"need": 1, "margin": -1, "clears": False, "beaten_by": []}},
+        },
+        "picks": [{"run_id": first, "pick": a}],
+    }
+    assert human == {
+        "models": {a: {"rating": 1110.9, "ci": None, "win_rate": 0.8333, "games": 3, "ties": 1},
+                   b: {"rating": 889.1, "ci": None, "win_rate": 0.1667, "games": 3, "ties": 1}},
+        "h2h": {f"{a}-{b}": {"wins": 2.5, "games": 3}}, "count": 3, "gaps": {}, "groups": [[a, b]], "tasks": 2, "min_tasks": 12,
+    }
+
+
+def test_a_miss_says_why_and_an_error_on_a_graded_task_is_a_miss():
+    from evalbench.verdict import verdict
+    from tests.workspace import tiny_workspace
+
+    db, ids = tiny_workspace()
+    b = ids["beta"]
+    why = lambda: {t: row.get("why") for t, row in next(m for m in verdict(db, "mini")["models"] if m["id"] == b)["tasks"].items()}  # noqa: E731
+    db.execute("UPDATE results SET status='error', error='rate limited', passed=NULL WHERE id=2")
+    db.execute("""UPDATE results SET checks='[{"type":"contains","passed":true},{"type":"length","passed":false}]' WHERE id=4""")
+    assert why() == {"sum": "rate limited", "capital": "length"}
+    db.execute("UPDATE results SET error=NULL WHERE id=2")
+    db.execute("""UPDATE results SET checks='[{"passed":false}]' WHERE id=4""")
+    assert why() == {"sum": "no answer", "capital": "a check failed"}
+    db.execute("UPDATE results SET checks='[]' WHERE id=4")
+    assert why() == {"sum": "no answer", "capital": ""}
+    beta = next(m for m in verdict(db, "mini")["models"] if m["id"] == b)
+    assert (beta["passed"], beta["attempted"], beta["errors"], beta["categories"]) == (0, 2, 2, {"maths": [0, 1], "facts": [0, 1]})
+    # tokens and cost come from the one answer that arrived
+    assert (beta["input_tokens"], beta["output_tokens"], beta["latency_ms"]) == (26.0, 8.0, 500)
+
+
+def test_the_bar_and_the_name_come_from_the_suite_as_it_is_now_or_from_its_last_run():
+    from evalbench.verdict import DEFAULT_BAR, verdict
+    from tests.workspace import SUITE, tiny_workspace
+
+    db, ids = tiny_workspace()
+    db.execute("UPDATE suites SET yaml=?", (SUITE.replace("bar: 0.5\n", "").replace("Mini job", "Mini job, renamed"),))
+    page = verdict(db, "mini")
+    assert DEFAULT_BAR == 0.9 and page["suite"]["bar"] == 0.9 and page["decision"]["bar"] == 0.9
+    assert page["suite"]["title"] == "Mini job, renamed"
+    assert page["decision"]["rows"][ids["alpha"]] == {"need": 2, "margin": 0, "clears": True, "beaten_by": []}
+    # The suite was deleted: the page is built from the text its last run froze.
+    db.execute("DELETE FROM suites")
+    page = verdict(db, "mini")
+    assert page["suite"]["exists"] is False and page["suite"]["title"] == "Mini job" and page["suite"]["bar"] == 0.5
+    assert len(page["suite"]["tasks"]) == 2 and page["models"][0]["passed"] == 2
+    # Suite text that no longer parses: the stored title, the default bar, and no task list.
+    db.execute("INSERT INTO suites(id, title, yaml, created_at, updated_at) VALUES('mini', 'Stored title', 'tasks: [', 'x', 'x')")
+    page = verdict(db, "mini")
+    assert page["suite"] == {"id": "mini", "title": "Stored title", "description": "", "bar": 0.9, "exists": True, "tasks": [], "ungraded": 0}
+    db.execute("DELETE FROM suites")
+    db.execute("UPDATE runs SET suite_yaml='tasks: [', suite_title='Frozen title'")
+    assert verdict(db, "mini")["suite"]["title"] == "Frozen title"
+
+
+def test_each_model_is_judged_on_the_last_run_it_finished():
+    from evalbench.runner import create_run
+    from evalbench.verdict import verdict
+    from tests.workspace import PASS, answer, tiny_workspace
+
+    db, ids = tiny_workspace()
+    a, b, first = ids["alpha"], ids["beta"], ids["first"]
+    second = create_run(db, "mini", [a, b], label="second")
+    for task in ("sum", "capital"):
+        answer(db, second, task, b, "right", checks=PASS, score=1.0, passed=1, latency_ms=50, input_tokens=1000, output_tokens=1000)
+    answer(db, second, "essay", b, "Kind.", latency_ms=50, input_tokens=1000, output_tokens=1000)
+    answer(db, second, "sum", a, "4", checks=PASS, score=1.0, passed=1)
+    # Alpha has answered one task of three in the second run: it keeps the first run.
+    page = verdict(db, "mini")
+    assert {m["label"]: (m["run_id"], m["run_label"], m["passed"]) for m in page["models"]} == {"Alpha": (first, "first", 2), "Beta": (second, "second", 2)}
+    assert [m["label"] for m in page["models"]] == ["Beta", "Alpha"], "equally accurate, so the cheaper one is listed first"
+    assert [(p["run_id"], sorted(p["models"])) for p in page["history"]] == [(first, [a, b]), (second, [b])]
+    assert page["picks"] == [{"run_id": first, "pick": a}, {"run_id": second, "pick": b}]
+    assert page["decision"]["pick"] == b and page["decision"]["rows"][a]["beaten_by"] == [b]
+    assert page["runs"] == 2
+    db.execute("UPDATE results SET status='running' WHERE run_id=? AND model_id=? AND task_id='capital'", (second, a))
+    assert next(m for m in verdict(db, "mini")["models"] if m["id"] == a)["run_id"] == first
+    # Today's name, colour and price are shown; with no colour of its own a model keeps the run's.
+    db.execute("UPDATE models SET label='Beta 2', color='', price_in=1, price_out=2 WHERE id=?", (b,))
+    beta = next(m for m in verdict(db, "mini")["models"] if m["id"] == b)
+    assert (beta["label"], beta["color"], beta["price_in"], beta["price_out"], beta["cost"]) == ("Beta 2", "#eb6834", 1.0, 2.0, 3.0)
+    db.execute("UPDATE models SET color='#101010' WHERE id=?", (b,))
+    assert next(m for m in verdict(db, "mini")["models"] if m["id"] == b)["color"] == "#101010"
+    # An archived model is out of the running, and so is one whose every answer is still waiting.
+    db.execute("UPDATE models SET archived=1 WHERE id=?", (a,))
+    page = verdict(db, "mini")
+    assert [m["id"] for m in page["models"]] == [b]
+    assert page["picks"] == [{"run_id": first, "pick": None}, {"run_id": second, "pick": b}], "the first run is left with Beta's 0 of 2"
+    assert page["history"][1] == {"run_id": second, "label": "second", "created_at": page["history"][1]["created_at"],
+                                  "models": {b: {"passed": 2, "attempted": 2, "cost": 3.0, "latency_ms": 50}}}
+    assert list(page["history"][0]["models"]) == [b]
+    # A model that was deleted outright keeps the name and colour its run recorded, and has no price.
+    db.execute("DELETE FROM models WHERE id=?", (b,))
+    gone = verdict(db, "mini")["models"][0]
+    assert (gone["label"], gone["color"], gone["price_in"], gone["price_out"], gone["archived"], gone["cost"]) == ("Beta", "#eb6834", None, None, False, None)
+
+
+def test_decide_names_the_objectives_it_knows():
+    with pytest.raises(ValueError) as error:
+        decide([], 0.9, "latency")
+    assert str(error.value) == "objective must be one of cost, speed"
+
+
+def _c(mid, passed, cost, latency, attempted=10):
+    return {"id": mid, "passed": passed, "attempted": attempted, "cost": cost, "latency_ms": latency}
+
+
+def test_a_tie_on_the_objective_goes_to_the_other_number():
+    # Equally fast and equally accurate: the free one, then the priced one, then the one with no price.
+    same_speed = [_c(1, 9, None, 200), _c(2, 9, 0.5, 200), _c(3, 9, 0, 200)]
+    assert decide(same_speed, 0.9, "speed")["order"] == [3, 2, 1]
+    # Equally cheap and equally accurate: the fastest, and last the one whose speed was not measured.
+    same_cost = [_c(1, 9, 0.5, None), _c(2, 9, 0.5, 0.4), _c(3, 9, 0.5, 0)]
+    assert decide(same_cost, 0.9, "cost")["order"] == [3, 2, 1]
+
+
+def test_the_most_accurate_model_is_the_cheapest_of_those_that_tie_for_it():
+    tied = [_c(1, 8, None, 100), _c(2, 8, 0.5, 100), _c(3, 8, 0, 100), _c(4, 7, 0, 100)]
+    assert decide(tied, 0.9)["best"] == 3
+    assert decide(tied[:2], 0.9)["best"] == 2, "a model with a price comes before one without"
+    assert decide([_c(1, 8, 100, None), _c(2, 8, 100, 0.5), _c(3, 8, 100, 0)], 0.9, "speed")["best"] == 3
+
+
+def test_a_model_with_no_price_neither_beats_nor_is_beaten():
+    rows = decide([_c(1, 9, None, 100), _c(2, 8, 1.0, 100), _c(3, 9, 0.5, 100)], 0.5)["rows"]
+    assert {i: row["beaten_by"] for i, row in rows.items()} == {1: [], 2: [3], 3: []}
+
+
+def _alpha(db, ids):
+    from evalbench.verdict import verdict
+
+    return next((m for m in verdict(db, "mini")["models"] if m["id"] == ids["alpha"]), None)
+
+
+def test_one_answer_still_being_written_keeps_a_run_out_of_the_verdict():
+    from tests.workspace import tiny_workspace
+
+    db, ids = tiny_workspace()
+    assert _alpha(db, ids)["passed"] == 2
+    db.execute("UPDATE results SET status='running' WHERE id=?", (ids["results"]["a_essay"],))
+    assert _alpha(db, ids) is None, "the model has no finished run yet"
+    db.execute("UPDATE results SET status='pending' WHERE id=?", (ids["results"]["a_essay"],))
+    assert _alpha(db, ids) is None
+
+
+def test_only_graded_answers_to_graded_tasks_are_listed():
+    from tests.workspace import SUITE, tiny_workspace
+
+    db, ids = tiny_workspace()
+    # An answer that arrived but was never graded is left out, and the ones after it are kept.
+    db.execute("UPDATE results SET passed=NULL, score=NULL WHERE id=?", (ids["results"]["a_sum"],))
+    alpha = _alpha(db, ids)
+    assert (alpha["passed"], alpha["attempted"]) == (1, 1)
+    assert alpha["tasks"] == {"capital": {"ok": True, "result_id": ids["results"]["a_capital"]}}
+    assert alpha["categories"] == {"facts": [1, 1]}
+    # The run froze a suite in which the first task has no checks: the same.
+    db, ids = tiny_workspace()
+    db.execute("UPDATE runs SET suite_yaml=?", (SUITE.replace("    checks:\n      - {type: exact, expect: 4}\n", ""),))
+    alpha = _alpha(db, ids)
+    assert list(alpha["tasks"]) == ["capital"] and alpha["categories"] == {"facts": [1, 1]}
+
+
+def test_a_model_that_reported_no_tokens_has_no_token_average_and_no_cost():
+    from tests.workspace import tiny_workspace
+
+    db, ids = tiny_workspace()
+    db.execute("UPDATE results SET input_tokens=NULL, output_tokens=NULL WHERE model_id=?", (ids["alpha"],))
+    alpha = _alpha(db, ids)
+    assert (alpha["input_tokens"], alpha["output_tokens"], alpha["cost"]) == (None, None, None)
+
+
+def test_an_archived_model_that_never_ran_this_suite_changes_nothing():
+    from evalbench.store import create_model
+    from evalbench.verdict import verdict
+    from tests.workspace import tiny_workspace
+
+    db, ids = tiny_workspace()
+    before = verdict(db, "mini")
+    gamma = create_model(db, {"provider": "anthropic", "model": "gamma-1", "label": "Gamma"})["id"]
+    db.execute("UPDATE models SET archived=1 WHERE id=?", (gamma,))
+    assert verdict(db, "mini") == before
+
+
+def test_equally_accurate_models_are_listed_priced_first():
+    from evalbench.verdict import verdict
+    from tests.workspace import PASS, tiny_workspace
+
+    db, ids = tiny_workspace()
+    db.execute("UPDATE results SET passed=1, score=1.0, checks=? WHERE model_id=? AND task_id IN ('sum', 'capital')",
+               (json.dumps(PASS), ids["beta"]))
+    db.execute("UPDATE models SET price_in=NULL WHERE id=?", (ids["alpha"],))
+    page = verdict(db, "mini")
+    assert [(m["label"], m["passed"], m["cost"]) for m in page["models"]] == [("Beta", 2, 0.0), ("Alpha", 2, None)]
