@@ -121,6 +121,8 @@ test('the site opens at its root, moves between sections under its base path and
   const root = await page.goto('');
   expect(root!.status()).toBe(200);
   expect(new URL(page.url()).pathname).toBe('/evalbench/');
+  // Wherever it is hosted, the page names the address people are sent to.
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://gallowforge.dev/evalbench/');
   await settled(page);
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const [name, path] of [

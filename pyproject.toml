@@ -30,7 +30,7 @@ evalbench = "evalbench.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/gallowforge/evalbench"
-Demo = "https://gallowforge.github.io/evalbench/"
+Demo = "https://gallowforge.dev/evalbench/"
 Changelog = "https://github.com/gallowforge/evalbench/blob/main/CHANGELOG.md"
 
 [build-system]

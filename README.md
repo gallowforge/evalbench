@@ -6,14 +6,14 @@ Evalbench names the cheapest model that is good enough for your own job, and sho
 [![Release](https://img.shields.io/github/v/tag/gallowforge/evalbench?label=release&sort=semver&style=flat)](https://github.com/gallowforge/evalbench/tags)
 [![Licence](https://img.shields.io/github/license/gallowforge/evalbench?label=licence&style=flat)](LICENSE)
 
-<a href="https://gallowforge.github.io/evalbench/">
+<a href="https://gallowforge.dev/evalbench/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/verdict-dark.webp">
     <img src="docs/readme/verdict-light.webp" width="840" alt="The verdict page for the support triage job. The headline reads: Use Orion Mini. It gets 22 of 24 right for $0.12 per 1,000 answers. Nimbus Pro gets all 24, at 26 times the price. Beside it, a chart places each of five models by cost and by the share of answers it got right, with the 90% bar drawn across it and a slider that moves the bar.">
   </picture>
 </a>
 
-**[Live demo](https://gallowforge.github.io/evalbench/)** · [Quickstart](#quickstart) · [How it works](#how-it-works) · [The statistics](docs/statistics.md) · [Changelog](CHANGELOG.md)
+**[Live demo](https://gallowforge.dev/evalbench/)** · [Quickstart](#quickstart) · [How it works](#how-it-works) · [The statistics](docs/statistics.md) · [Changelog](CHANGELOG.md)
 
 A leaderboard tells you which model is best at someone else's tasks. A few chats tell you which one sounds best. Neither tells you which model to put behind the job you actually have, or what a cheaper one would cost you in mistakes.
 
@@ -181,7 +181,7 @@ Evalbench ships with two suites, and the demo workspace runs both: 9 runs, 820 a
 
 ## Quickstart
 
-To look around before installing anything, open the [live demo](https://gallowforge.github.io/evalbench/): the same web app, answering in your browser from the demo workspace, with nothing saved.
+To look around before installing anything, open the [live demo](https://gallowforge.dev/evalbench/): the same web app, answering in your browser from the demo workspace, with nothing saved.
 
 **With Docker.** This starts the app and the sandbox for model-written code.
 
@@ -331,7 +331,7 @@ web/e2e-demo/     Playwright smoke tests for the live demo
 docs/             the statistics, and the generator for the images in this README
 ```
 
-The [live demo](https://gallowforge.github.io/evalbench/) is the same web app in a second build. In it, the one function every page calls the API through is answered in the browser from sample data, which `npm --prefix web run capture:demo` records from a running demo workspace. Changes stay in memory for the visit and a new run replays recorded answers. The app the server ships contains none of it: that build fails if the demo's code gets in.
+The [live demo](https://gallowforge.dev/evalbench/) is the same web app in a second build. In it, the one function every page calls the API through is answered in the browser from sample data, which `npm --prefix web run capture:demo` records from a running demo workspace. Changes stay in memory for the visit and a new run replays recorded answers. The app the server ships contains none of it: that build fails if the demo's code gets in.
 
 The pictures in this README are straight captures of that demo build in its dark and light themes. `make shots` takes them again ([`docs/readme/src/shots.mjs`](docs/readme/src/shots.mjs)).
 
@@ -378,4 +378,4 @@ CI also builds the container image, starts the compose stack, signs in, loads th
 
 Report a vulnerability as described in [SECURITY.md](SECURITY.md). Changes are in the [changelog](CHANGELOG.md). Issues and pull requests are welcome; run `make verify` before opening one. Evalbench is released under the [MIT licence](LICENSE).
 
-Made by [Ali Husain](https://gallowforge.github.io).
+Made by [Ali Husain](https://gallowforge.dev).

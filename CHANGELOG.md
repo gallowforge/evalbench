@@ -45,7 +45,7 @@ Evalbench now answers one question: which model should do this job? It names the
 
 ## 1.3.0
 
-- A live demo at [gallowforge.github.io/evalbench](https://gallowforge.github.io/evalbench/): the web app itself, built as a static site and answering in the browser from the demo workspace's own data. Every screen works. Ratings, model edits and settings are kept for the visit and forgotten on reload.
+- A live demo, now at [gallowforge.dev/evalbench](https://gallowforge.dev/evalbench/): the web app itself, built as a static site and answering in the browser from the demo workspace's own data. Every screen works. Ratings, model edits and settings are kept for the visit and forgotten on reload.
 - Starting a run in the demo replays the recorded answers and check results for the models you pick, cell by cell, so the result matrix fills the way a real run does; stopping, resuming and deleting work too. What needs the server says so in one sentence instead of failing: saving a suite, testing a model's connection, and accounts.
 - A quiet line at the foot of every demo page says it is sample data, that nothing is saved, and links to the source.
 - `npm --prefix web run build:demo` builds the demo into `web/dist` for the `/evalbench/` path, with a `404.html` copy so deep links and reloads work on GitHub Pages, and `serve:demo` serves it locally the way Pages does. `capture:demo` regenerates the sample data from a running demo server, so it is never edited by hand. A workflow deploys the demo to GitHub Pages on every push to main.

@@ -22,6 +22,18 @@ function pagesFallback(): Plugin {
   };
 }
 
+/**
+ * The demo is hosted by GitHub Pages and read at gallowforge.dev, so the page names the one address
+ * search engines should keep. Only the demo carries it: the app the server ships has no public address.
+ */
+const DEMO_URL = 'https://gallowforge.dev/evalbench/';
+function canonicalLink(): Plugin {
+  return {
+    name: 'evalbench:canonical-link',
+    transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'canonical', href: DEMO_URL }, injectTo: 'head' }],
+  };
+}
+
 /** The server build must not ship the demo's adapter or its sample data: stop if either gets in. */
 function noDemoCode(): Plugin {
   return {
@@ -44,7 +56,7 @@ export default defineConfig(({ mode }) => {
   const demo = mode === 'demo';
   const base = `${(process.env.BASE_PATH || '/evalbench').replace(/\/+$/, '')}/`;
   return {
-    plugins: [react(), tailwindcss(), demo ? pagesFallback() : noDemoCode()],
+    plugins: [react(), tailwindcss(), ...(demo ? [canonicalLink(), pagesFallback()] : [noDemoCode()])],
     base: demo ? base : '/',
     // Always a literal, so the server build drops every demo branch and never bundles src/demo.
     define: { 'import.meta.env.VITE_DEMO': JSON.stringify(demo ? '1' : '') },
