@@ -63,5 +63,6 @@ MUTATION_SANDBOX = scripts/mutation-sandbox.sh --read "$$($(PY)/python -c 'impor
 	--read "$$($(PY)/python -c 'import sys; print(sys.base_prefix)')" \
 	--read "$$($(PY)/python -c 'import os, sys; print(os.path.dirname(os.path.dirname(os.path.realpath(sys.executable))))')"
 mutation:
+	@scripts/mutation-sandbox.sh true  # refuses here, before anything is installed
 	$(MUTATION_SANDBOX) $(PY)/python -m mutmut run $(MUTFLAGS)
 	$(MUTATION_SANDBOX) $(PY)/python tests/mutation_report.py --min-score $(MUTATION_MIN)
