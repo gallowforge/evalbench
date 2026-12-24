@@ -37,7 +37,7 @@ The score is mutants caught over mutants generated. A mutant that no test reache
 | | Generated | Killed | Timed out | Survived | No test reaches it | Score |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | First run, 170 tests | 5,300 | 3,684 | 1 | 1,586 | 29 | 69.5% |
-| Now, 410 tests | 5,330 | 5,133 | 3 | 194 | 0 | 96.4% |
+| Now, 411 tests | 5,334 | 5,137 | 3 | 194 | 0 | 96.4% |
 
 By module, now:
 
@@ -47,7 +47,7 @@ By module, now:
 | `checks.py` | 620 | 607 | 0 | 13 | 97.9% |
 | `config.py` | 182 | 178 | 0 | 4 | 97.8% |
 | `export.py` | 538 | 517 | 0 | 21 | 96.1% |
-| `ratings.py` | 1,211 | 1,168 | 3 | 40 | 96.7% |
+| `ratings.py` | 1,215 | 1,172 | 3 | 40 | 96.7% |
 | `stats.py` | 802 | 768 | 0 | 34 | 95.8% |
 | `store.py` | 562 | 529 | 0 | 33 | 94.1% |
 | `suites.py` | 228 | 207 | 0 | 21 | 90.8% |
@@ -55,7 +55,7 @@ By module, now:
 
 The first run was made on the suite as it stood, with two changes that alter no assertion: `tests/conftest.py` reads the bundled suite when a test first asks for it instead of on import, which mutmut needs, and the tests that use the demo workspace share one loaded copy.
 
-**What the first run found.** The verdict rule, the fit and the check types were already held to cases worked by hand. The gaps were around them: no test read an export field by field, the scoreboard and the run pages were only reached through the API tests, most error messages were matched by a word or not at all, and the stores and the settings had no tests of their own. The 240 tests added since compare whole records from a workspace small enough to check by hand ([`tests/workspace.py`](../tests/workspace.py)).
+**What the first run found.** The verdict rule, the fit and the check types were already held to cases worked by hand. The gaps were around them: no test read an export field by field, the scoreboard and the run pages were only reached through the API tests, most error messages were matched by a word or not at all, and the stores and the settings had no tests of their own. The 241 tests added since compare whole records from a workspace small enough to check by hand ([`tests/workspace.py`](../tests/workspace.py)).
 
 One surviving mutant was a real fault. An `Answer:` line with the answer in bold, such as `Answer: **Monday**`, was read as `Monday**`, and an `exact` check failed a right answer. It is fixed, and the [changelog](../CHANGELOG.md) has the details.
 
