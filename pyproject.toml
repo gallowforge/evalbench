@@ -1,6 +1,6 @@
 [project]
 name = "evalbench"
-version = "2.1.1"
+version = "2.1.2"
 description = "Names the cheapest model that is good enough for your own job: automatic checks, sandboxed code, blind pairwise judging, self-hosted."
 readme = "README.md"
 license = "MIT"
