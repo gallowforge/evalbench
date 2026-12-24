@@ -17,7 +17,7 @@ from evalbench.suites import Check, Task
 THINK = re.compile(r"<think>.*?</think>\s*", re.S | re.I)
 FENCE = re.compile(r"```[ \t]*([\w+-]*)[^\n]*\n(.*?)```", re.S)
 FINAL = re.compile(
-    r"^[\s>*_#-]*(?:final\s+answer|answer)\s*[*_]*\s*[:：=]\s*[*_]*\s*(.+?)\s*$",
+    r"^([\s>*_#-]*)(?:final\s+answer|answer)\s*([*_]*)\s*[:：=]\s*(.+?)\s*$",
     re.I | re.M,
 )
 BOXED = re.compile(r"\\boxed\{([^{}]+)\}")
@@ -54,6 +54,21 @@ def _strip_wrapping(s: str) -> str:
     return s
 
 
+def _answer_line(opened: str, closed: str, rest: str) -> str:
+    """The answer on an "Answer:" line, without the emphasis a model puts around the label, the
+    answer or the whole line: `**Answer:** 12`, `Answer: **12**` and `**Answer: 12**` all read 12."""
+    label = re.search(r"[*_]+$", opened)
+    if label and not closed:  # emphasis opened on the label closes after the colon, or ends the line
+        mark = label.group()
+        if rest.startswith(mark):
+            rest = rest[len(mark):]
+        elif rest.endswith(mark):
+            rest = rest[: -len(mark)]
+    rest = rest.strip().rstrip(". ")
+    wrapped = re.fullmatch(r"(\*+)(.*[^*])\1", rest, re.S)  # the answer itself in bold or italics
+    return _strip_wrapping(wrapped.group(2) if wrapped else rest).rstrip(". ")
+
+
 def extract(text: str, how: str) -> str:
     text = visible_answer(text)
     if how == "full":
@@ -67,7 +82,7 @@ def extract(text: str, how: str) -> str:
             return boxed[-1].strip()
         found = FINAL.findall(text)
         if found:
-            return _strip_wrapping(found[-1]).rstrip(". ")
+            return _answer_line(*found[-1])
         return extract(text, "last_line")
     if how == "code":
         blocks = FENCE.findall(text)

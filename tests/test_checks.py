@@ -171,3 +171,18 @@ def test_there_are_seven_check_types_and_each_can_pass_and_fail():
         extra = {"extract": how} if how else {}
         assert check(good, type=kind, **fields, **extra)[0], kind
         assert not check(bad, type=kind, **fields, **extra)[0], kind
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Answer: **Monday**", "**Answer: Monday**", "**Answer:** Monday", "**Answer:** **Monday**", "**Answer:**Monday",
+        "**Answer**: Monday", "Answer: *Monday*", "*Answer:* Monday", "_Answer: Monday_", "_Answer:_ Monday",
+        "Answer: **Monday**.", "**Answer: Monday.**", "> **Final answer:** `Monday`", "- **Answer:** *Monday*",
+    ],
+)
+def test_an_answer_in_bold_or_italics_is_still_the_answer(line):
+    """A model that puts its answer in bold has still given it. `Answer: **Monday**` used to be
+    read as `Monday**` and graded wrong."""
+    assert extract("Nine days is a week and two days.\n\n" + line, "final_answer") == "Monday"
+    assert check(line, type="exact", expect="Monday", extract="final_answer") == (True, 'matched "Monday"')

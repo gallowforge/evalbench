@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- An `Answer:` line whose answer is in bold or italics is read without the marks. `Answer: **Monday**`, `**Answer: Monday**` and `Answer: *Monday*` were read as `Monday**`, `Monday**` and `Monday*`, so an `exact` check failed a right answer with `expected "Monday", got "Monday**"`. A number passed anyway, because a lone number is compared by value. `**Answer:** Monday` was already read correctly, and an answer that starts with an underscore or an asterisk of its own, such as `Answer: __init__`, now keeps it.
+
 ## 2.1.0
 
 - The judges' ranges now come from resampling whole tasks. Ratings of one task rise and fall together, so resampling single ratings, as every version up to 2.0.1 did, gave ranges that were too narrow. A range is a 95% interval from 1,000 seeded resamples of the judged tasks (it was 200 resamples of ratings), and none is shown until 12 tasks have been judged.
