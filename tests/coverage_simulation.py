@@ -6,7 +6,8 @@ Five models with known skills. Each task shifts every model's skill by its own r
 the ratings of one task are correlated, the way real judgements are. Each task gets six ratings on
 random pairs, 15% of them ties. For every simulated set of ratings the gap between each pair of
 models is bracketed twice: resampling whole tasks (what Evalbench does) and resampling single
-ratings (what it did before 2.1). The truth is the fit on 40,000 tasks.
+ratings (what it did before 2.1). Every interval is made the way the product makes it, with
+the product's own number of resamples (ratings.ROUNDS). The truth is the fit on 40,000 tasks.
 
 docs/statistics.md quotes the output of this file."""
 
@@ -42,8 +43,8 @@ def main() -> None:
         for _ in range(300):
             games, labels = judgements(rng, tasks)
             for name, boot in (
-                ("tasks", ratings.bootstrap(games, labels, rounds=400)),
-                ("ratings", ratings.bootstrap(games, rounds=400)),
+                ("tasks", ratings.bootstrap(games, labels)),
+                ("ratings", ratings.bootstrap(games)),
             ):
                 for a, b in PAIRS:
                     if f"{a}-{b}" not in boot.gaps:

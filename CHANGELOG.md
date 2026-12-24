@@ -14,7 +14,12 @@
 - CI runs the Python suite on arm64 as well as x86-64, and its Docker job checks that code in the sandbox cannot open a socket. The workflows use the current major versions of their actions.
 - The README is rebuilt: what it is in one sentence, straight captures of the running demo in place of the composed pictures, how it is tested with a command per suite, and a Limits section that says which platforms are tested and which are not. `make shots` takes the pictures again.
 - Dependencies: DOMPurify 3.5.2 and Vite 8.4.5, which clears the one advisory `npm audit` reported.
-- The README counts the tests that run now: 323 in CI (167 Python, 105 web unit, 19 end-to-end and 32 demo smoke).
+- `evalbench stand-in` serves the demo's five invented models on your own machine, so `evalbench run` can be tried with no key and no model. It is not a model: it replays their scripted answers to the bundled triage suite, with the token counts the demo records, and refuses any other prompt or model name. The README's terminal session was made with a server of this kind that the package did not ship; now the README says how to redo it, and a test replays the session and holds the README to what is printed.
+- The demo says that its judges are scripted. Its 239 ratings come from two scripted judges, not from people, and the README, the demo's standing note, the first-visit card and the settings page now say so. Before, only the answers were called scripted. The note says the data is scripted on a phone as well.
+- No screen prints a calendar date. The verdict page's last line and the history chart's tooltip gave the day of a run, so the README's first picture carried a date; both now say how long ago it was, like every other screen. The date formatter is gone from the app, the demo smoke tests fail on a printed date, and `make shots` refuses to take a picture of one. The verdict and phone pictures were taken again.
+- The coverage simulation behind [docs/statistics.md](docs/statistics.md) makes its intervals with the product's 1,000 resamples. It used 400, so its table did not measure the intervals the product shows. The table is from the new run: with whole tasks resampled, coverage goes from 80.3% at 4 judged tasks to 93.2% at 48.
+- The limit of blind judging is stated in the README's Limits and in the statistics page: a pair carries the number of each answer's stored result, and every judge shares the one login, which opens the run's pages, so the blindness is in what the judging screen shows and is not enforced. The README said the server sends a pair as two answers and nothing else; it sends those numbers too.
+- The README counts the tests that run now: 326 in CI (170 Python, 105 web unit, 19 end-to-end and 32 demo smoke).
 
 ## 2.0.1
 

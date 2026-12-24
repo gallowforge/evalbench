@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ModelRef } from '../api';
-import { pct, shortDate } from '../lib/format';
+import { ago, pct } from '../lib/format';
 import { share } from '../lib/verdict';
 import { ModelDot } from './ui';
 import { tone } from '../lib/theme';
@@ -184,7 +184,7 @@ export function HistoryChart({
             style={{ left: Math.min(x(hover) + 14, w - 220), top: 6 }}
           >
             <div className="mb-2 text-[12px] text-muted">
-              Run #{hp.run_id} · {shortDate(hp.created_at)}
+              Run #{hp.run_id} · {ago(hp.created_at)}
               {hp.label ? ` · ${hp.label}` : ''}
             </div>
             {ordered.map((m) => (

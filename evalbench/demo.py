@@ -169,6 +169,12 @@ async def load_demo(db: Database, sandbox: Sandbox, *, today: datetime | None = 
     return {"ok": True, "runs": len(run_ids) + triage_runs, "models": len(ids), "ratings": rated + triage_rated}
 
 
+def triage_tokens(system: str | None, prompt: str, text: str) -> tuple[int, int]:
+    """The input and output tokens the demo records for one triage answer. No tokenizer is run:
+    a token is taken as 3.9 characters on the way in and 3.8 on the way out."""
+    return round((len(system or "") + len(prompt)) / 3.9) + 12, max(3, round(len(text) / 3.8))  # the policy is sent every time
+
+
 async def _load_triage(db: Database, sandbox: Sandbox, today: datetime, ids: dict[str, int]) -> tuple[int, int]:
     """The support triage job: every model in triage-plan.yaml, one run per entry in its `runs`.
     The plan names the scripted answer each model gives; the real checks decide what passes."""
@@ -203,8 +209,7 @@ async def _load_triage(db: Database, sandbox: Sandbox, today: datetime, ids: dic
             clock = 0.0
             for task in suite.tasks:
                 v = variants[task.id][changed.get(task.id, script["default"])]
-                out_tokens = max(3, round(len(v["text"]) / 3.8))
-                in_tokens = round((len(suite.system or "") + len(task.prompt)) / 3.9) + 12  # the policy is sent every time
+                in_tokens, out_tokens = triage_tokens(suite.system, task.prompt, v["text"])
                 base, per_token = m["speed"]
                 latency = int(base + per_token * out_tokens + rng.uniform(-0.12, 0.18) * base)
                 clock += latency / 1000 / m["concurrency"]

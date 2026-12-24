@@ -8,7 +8,7 @@ import { FieldChart, MIN_BAR } from '../components/field';
 import { NewRunModal } from '../components/runs';
 import { cx, ErrorNote, isNotFound, Loading, ModelDot, NotFound, PenTick, Section, Segmented } from '../components/ui';
 import { DEMO, REPO_URL } from '../lib/demo';
-import { ms, pct, plural, shortDate, titleCase } from '../lib/format';
+import { ago, ms, pct, plural, titleCase } from '../lib/format';
 import { headline, holding, judges, type Part, standing } from '../lib/story';
 import { type Decision, DEFAULT_BAR, decide, money, need, type Objective, share } from '../lib/verdict';
 
@@ -126,7 +126,7 @@ function Sheet({ id, suites }: { id: string; suites: SuiteSummary[] }) {
                     Run {last.run_id}
                     {last.label ? `, ${last.label}` : ''}
                   </Link>{' '}
-                  · {shortDate(last.created_at)} · {plural(v.models.length, 'model')} · {plural(total, 'example')}
+                  · {ago(last.created_at)} · {plural(v.models.length, 'model')} · {plural(total, 'example')}
                 </p>
               )}
             </div>
@@ -832,7 +832,9 @@ function Start() {
       <div className="mt-14 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-[18px] bg-ink px-7 py-6 text-panel">
         <div>
           <div className="text-[18px] font-bold tracking-[-0.01em]">See it with data first</div>
-          <div className="mt-1 text-[14.5px] opacity-75">Nine runs, five fictional models and 239 blind ratings across two jobs. No keys needed.</div>
+          <div className="mt-1 text-[14.5px] opacity-75">
+            Nine runs, five fictional models and 239 blind ratings by two scripted judges, across two jobs. No keys needed.
+          </div>
         </div>
         <button type="button" className="btn h-11 bg-panel px-5 text-ink hover:bg-panel-2" disabled={demo.isPending} onClick={() => demo.mutate()}>
           {demo.isPending ? 'Setting the table' : 'Load the demo workspace'}

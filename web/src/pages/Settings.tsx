@@ -132,7 +132,8 @@ export function SettingsPage() {
       <Section title="Demo workspace" note="A full workspace to look around in before you connect a model of your own.">
         <p className="max-w-[66ch] text-[14.5px] leading-relaxed text-ink-2">
           Adds two sample jobs, support triage and the core battery, with nine runs across five fictional models and the blind ratings of two judges.
-          The answers are scripted; every score is computed by the real engine. It adds to your data and does not touch anything else.
+          The answers are scripted and so are the two judges; every score is computed from them by the real engine. It adds to your data and does not
+          touch anything else.
         </p>
         <button className="btn-ghost mt-5" disabled={m.demo || demo.isPending} onClick={() => demo.mutate()}>
           {m.demo ? 'Demo loaded' : demo.isPending ? 'Loading' : 'Load the demo'}

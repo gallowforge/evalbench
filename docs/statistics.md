@@ -21,6 +21,8 @@ half   = z * sqrt(p(1 - p) / n + z^2 / 4n^2) / (1 + z^2 / n)
 
 A judge sees two answers to the same task, sides shuffled and names hidden, and chooses on a seven-point scale. For the rating, that choice is reduced to its side: A, B, or neither.
 
+**What blind means here.** The judging screen shows no model name, and the pair the server sends has none in it. It does carry the number of each answer's stored result, which is how the rating is filed, and every judge signs in with the install's one login, which can read every page. The run's page for the same task shows the same two answers under their models' names. So the blindness is by presentation only: it holds for a judge who does not go looking, and nothing enforces it against one who does. Nothing in the numbers below corrects for a judge who looked.
+
 **The model.** Bradley-Terry: each model `i` has a strength `s_i > 0`, and
 
 ```text
@@ -31,7 +33,7 @@ P(i is preferred to j) = s_i / (s_i + s_j)
 
 **The prior.** Every model also plays one virtual game against a fixed reference of strength 1, and draws it. This adds `0.5 * log(s_i) - log(1 + s_i)` to the log-likelihood for each model, which is strictly concave in `log s_i`. The plain Bradley-Terry likelihood has no maximum when a model has won, or lost, every comparison, and no unique one when the comparisons fall into separate groups. With the virtual draw there is exactly one maximum whatever the data, so an unbeaten model gets a finite rating. The price is a pull towards the middle worth one drawn game, which matters with a handful of ratings and vanishes with many.
 
-**The fit.** Newton's method on the penalised log-likelihood in `log s`, with the step halved whenever it would not go uphill. It stops when no log-strength would move by more than `1e-10`; on the demo's 151 ratings that takes 7 steps. If a fit does not converge it is reported as not converged and never shown as if it had.
+**The fit.** Newton's method on the penalised log-likelihood in `log s`, with the step halved whenever it would not go uphill. It stops when no log-strength would move by more than `1e-10`; on the demo's 151 triage ratings, which two scripted judges gave and no person, that takes 7 steps. If a fit does not converge it is reported as not converged and never shown as if it had.
 
 **The scale.** `rating_i = 1000 + 400 * log10(s_i / g)`, where `g` is the geometric mean of the fitted strengths. 1000 is the average model, and 400 points is 10 to 1 odds of being preferred. A rating is relative to the models it was fitted with; it is not comparable across suites.
 
@@ -71,13 +73,13 @@ If model A was only ever judged against B, and C only against D, no judgement sa
 
   | Judged tasks | Resampling tasks | Resampling single ratings |
   | --- | --- | --- |
-  | 4 | 80.1% | 88.2% |
-  | 8 | 87.2% | 89.6% |
-  | 12 | 91.1% | 90.9% |
-  | 24 | 92.8% | 90.9% |
-  | 48 | 93.1% | 90.6% |
+  | 4 | 80.3% | 88.2% |
+  | 8 | 87.8% | 89.6% |
+  | 12 | 91.1% | 91.3% |
+  | 24 | 92.6% | 91.3% |
+  | 48 | 93.2% | 91.0% |
 
-  So the ranges are somewhat narrower than a true 95%, more so with few tasks, which is why none is shown under 12. Resampling tasks closes in on 95% as tasks are added; resampling single ratings does not. `python tests/coverage_simulation.py` reproduces the table.
+  So the ranges are somewhat narrower than a true 95%, more so with few tasks, which is why none is shown under 12. Resampling tasks keeps closing in on 95% as tasks are added; resampling single ratings stops near 91%. Every interval in the simulation is made with the 1,000 resamples the product uses. `python tests/coverage_simulation.py` reproduces the table.
 
 ## How it is checked
 

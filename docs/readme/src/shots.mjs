@@ -37,6 +37,9 @@ const NOW = new Date(
   JSON.parse(readFileSync(join(web, "src/demo/data/fixtures.json"), "utf8"))
     .captured_at,
 );
+// No picture may carry a day of the calendar: the app tells time from now ("5 hours ago").
+const A_DATE =
+  /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/;
 const HAIRLINE = { dark: "#30363d", light: "#d0d7de" }; // GitHub's border colour in each theme
 const DESKTOP = { width: 1120, height: 1500, scale: 2, radius: 10 };
 const TALL = { ...DESKTOP, height: 2400 }; // room for a whole judging page, so nothing floats over it
@@ -235,6 +238,11 @@ async function open(browser, base, device, theme, rater = "") {
     await page.goto(base + route, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(500);
+    const dated = (await page.locator("body").innerText()).match(A_DATE);
+    if (dated)
+      throw new Error(
+        `the page at "${route}" prints a date (${dated[0]}); a picture must not carry one`,
+      );
   };
   return { context, page, go };
 }

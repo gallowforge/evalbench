@@ -53,10 +53,6 @@ export function duration(start: string | null, end: string | null, now: number =
   return `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m`;
 }
 
-export function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
 export function titleCase(s: string): string {
   return s.replace(/[-_]/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }

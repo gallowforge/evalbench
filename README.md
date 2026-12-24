@@ -25,7 +25,7 @@ The bar is the share of examples a model must get right. Of the models that clea
 
 The rule is small on purpose. Every number it uses is on the page, so the pick can be checked by hand. Cost is worked out from the tokens the run really used, at prices you set yourself in dollars per million tokens. Evalbench never looks a price up, and a model with no price is never called the cheapest.
 
-The five models in the demo (Nimbus Pro, Atlas 70B, Orion Mini, Lyra Flash, Vega 8B) are invented, and so are their prices. Their answers are scripted, but every check result, pass rate, cost, rating and verdict in these pictures is computed by the code that grades real runs.
+The five models in the demo (Nimbus Pro, Atlas 70B, Orion Mini, Lyra Flash, Vega 8B) are invented, and so are their prices. Their answers are scripted, and so are the demo's two judges: no person made any of its 239 ratings. Every check result, pass rate, cost, rating and verdict in these pictures is computed from those answers and those ratings by the code that grades real runs.
 
 ## Every number behind the pick
 
@@ -60,7 +60,7 @@ Checks grade what can be counted. Tone and judgement take a person, so answers a
 
 - **The questions rating platforms ask.** Score each answer from 1 to 5 on every rubric dimension, tick issues such as a factual error or an ignored constraint, choose a side on a seven-point scale, and write a justification. Confidence and time spent are recorded too.
 - **A queue that stays balanced.** The next pair is always the least-rated one, so every pair of models gets coverage. Each rater has their own queue, and skipped pairs come back last. Keys `1` to `7` choose, `S` skips, `Ctrl`+`Enter` submits.
-- **The labels come off at the end.** The server sends a pair as two answers and nothing else, so the model names are not in the page to find. When your queue is done, the cards turn over and every pair you judged shows who wrote what.
+- **The labels come off at the end.** The server sends a pair as two answers, each with the number of its stored result and no model name, so the names are not in the page to find. When your queue is done, the cards turn over and every pair you judged shows who wrote what. The run's own pages are still open to the same login, which [Limits](#limits) spells out.
 
 ## A lead inside the noise is called one
 
@@ -98,9 +98,18 @@ evalbench run triage.yaml \
 
 `--price` takes your own prices in dollars per million input and output tokens. `--fastest` picks on latency instead of cost, `--json` prints the run and the verdict for a script, and `--fail-under 0.85` fails the build when any model's pass rate drops below a floor. `--allow-local-code` lets Python checks run on the CI machine itself, which is fine for a throwaway runner; without it, and without a sandbox service, they are recorded as errors.
 
-This session ran the bundled triage suite against a local stand-in server that replays the demo's scripted answers, so the five models and their prices are the invented ones from the demo:
+You can try it with no key and no model. `evalbench stand-in` serves the demo's five invented models on your own machine. It is not a model: it replays their scripted answers to the bundled triage suite and refuses any other prompt.
 
 ```console
+$ evalbench stand-in
+Stand-in models at http://127.0.0.1:8486/v1: Nimbus Pro, Atlas 70B, Orion Mini, Vega 8B, Lyra Flash.
+They replay the demo's scripted answers to the support triage suite. Ctrl+C stops them.
+```
+
+In a second terminal, from a clone of this repository, run the suite against them at the demo's invented prices:
+
+```console
+$ URL=http://127.0.0.1:8486/v1
 $ evalbench run evalbench/data/suites/support-triage.yaml \
     --model "openai-compatible:Nimbus Pro@$URL" --model "openai-compatible:Orion Mini@$URL" \
     --model "openai-compatible:Atlas 70B@$URL" --model "openai-compatible:Lyra Flash@$URL" \
@@ -138,7 +147,7 @@ Every screen is laid out for a 390-pixel phone as well as a desk: the verdict, a
 
 ## Two jobs in the box
 
-Evalbench ships with two suites, and the demo workspace runs both: 9 runs, 820 answers, 2,924 check results and 239 blind ratings.
+Evalbench ships with two suites, and the demo workspace runs both: 9 runs, 820 answers, 2,924 check results and 239 blind ratings. The answers are scripted and so are the ratings, which two scripted judges give by a seeded rule that mostly prefers the better-written answer; the scores are then computed from them.
 
 **Support ticket triage** is the kind of job a product team has. Twenty-four customer messages arrive at an invented invoicing tool; the model labels each one with a category and an urgency and writes a short reply, as one JSON object. 152 checks verify both labels, the 60-word limit, and that the reply never promises money back or asks for a password or card details. Its bar is 90%.
 
@@ -312,6 +321,7 @@ evalbench/
   stats.py        run summaries, judge ratings, history and what changed between runs
   export.py       CSV, JSONL and preference-pair exports
   app.py          the HTTP API, password gate and the web app
+  standin.py      the stand-in models behind `evalbench stand-in`
   data/           the two suites and the scripted demo answers
 web/src/          the React app: verdict, judge, runs, compare, suites, models, data
 web/src/lib/      the verdict rule's twin, and the sentences the page says
@@ -337,14 +347,14 @@ make verify
 
 | Suite | Tests | Command | What it holds |
 | --- | --- | --- | --- |
-| Python | 167 | `pytest` | Suite parsing and its error messages, each of the seven check types passing and failing, the verdict rule, the Bradley-Terry fit and its ranges against cases worked by hand, pair blindness and balance, the sandbox (no socket, no fork, memory and output caps, timeouts, tricks that skip the tests), the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, exports and the CLI gates |
+| Python | 170 | `pytest` | Suite parsing and its error messages, each of the seven check types passing and failing, the verdict rule, the Bradley-Terry fit and its ranges against cases worked by hand, pair blindness and balance, the sandbox (no socket, no fork, memory and output caps, timeouts, tricks that skip the tests), the API end to end through the real Anthropic and OpenAI SDKs against a local fake server, keys that cannot be redirected, sign-in, exports, the CLI gates, and the terminal session in this README replayed against the stand-in models |
 | Web unit | 105 | `npm --prefix web test` | The verdict rule's twin and every sentence the verdict page says, read against the demo data. The statistics twin, held to values the server printed. Chart label placement, formatting, the Markdown sanitiser, and the live demo's in-browser adapter against the server's answers |
 | End to end | 19 | `make e2e` | Playwright against the built app served by the Python package: the verdict following the bar, a complete blind rating with no model name on screen, editing a suite, exports, sign-in, a phone layout where nothing runs off the side, and axe checks of every screen against WCAG 2.1 AA in both themes |
-| Demo smoke | 32 | `make demo` | Playwright against the static demo, served under `/evalbench/` the way GitHub Pages serves it, in dark and light at 1280 and 390 pixels wide: every route from a deep link, reloads, a replayed run, a rating, the downloads. Any console error, failed request, call to a server or sideways overflow fails the run |
+| Demo smoke | 32 | `make demo` | Playwright against the static demo, served under `/evalbench/` the way GitHub Pages serves it, in dark and light at 1280 and 390 pixels wide: every route from a deep link, reloads, a replayed run, a rating, the downloads. Any console error, failed request, call to a server, sideways overflow or printed calendar date fails the run |
 | Lint and types | | `make lint` | Ruff for Python; Prettier and TypeScript strict mode for the web app |
 | Bundled suites | 3 files | `make validate` | The two bundled suites and the template parse without an error |
 
-That is 323 tests, and CI runs them on every push. Two more things keep the parts honest with each other:
+That is 326 tests, and CI runs them on every push. Two more things keep the parts honest with each other:
 
 - **One rule, two languages.** The verdict rule exists in Python for the server and in TypeScript for the live demo. Both run the same 33 cases from [`tests/verdict-cases.json`](tests/verdict-cases.json), so the browser and the server cannot disagree about the pick.
 - **The demo is graded, not written.** Every scripted demo answer is graded by the real engine, and the tests require every model to end on the score, the cost and the pick this README quotes.
@@ -359,6 +369,7 @@ CI also builds the container image, starts the compose stack, signs in, loads th
 - **Small samples stay small.** On 24 examples, a model that gets 22 right could truly be anywhere from 74% to 98%; on 240 examples at the same rate, the range is 87% to 95%. The page prints the range and says when the pick has nothing to spare, but only more examples narrow it.
 - **The bar is a rule, not a significance test.** The pick is the cheapest model whose measured pass rate reaches the bar.
 - **Judges are pooled.** A harsh or careless judge is not modelled, agreement between judges is not measured, and "slightly" and "clearly" weigh the same in the rating. The ranges are approximate and somewhat narrow with few tasks; [the statistics](docs/statistics.md) gives the measured coverage.
+- **Judging is blind on the judging screen, and only there.** A pair reaches the browser with no model name, but each answer carries the number of its stored result, and every judge signs in with the install's one login, which opens every page. The run's page for the same task shows the same answers under their models' names. So nothing stops a judge from looking: the blindness is in what the screen shows, not in what the login can read. Give the login only to judges you trust not to look.
 - **One owner account, one process.** Everyone who rates signs in with the install's one login and sets a rater name in their browser. There are no roles, and the SQLite file is meant for one running instance.
 - **Prices are yours to keep current.** Evalbench does not look prices up, so a price change at a provider changes nothing until you enter it.
 - **Python checks run Python.** Code in other languages can be graded by its printed output with the text checks, not executed.

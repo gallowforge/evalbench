@@ -1,5 +1,6 @@
-"""Command line: serve the app, run the sandbox service, validate suites, load the demo, or run a
-suite headless (for CI gates on a model or a prompt change)."""
+"""Command line: serve the app, run the sandbox service, validate suites, load the demo, run a
+suite headless (for CI gates on a model or a prompt change), or serve the stand-in models that
+let a stranger try a headless run with no key."""
 
 from __future__ import annotations
 
@@ -59,6 +60,16 @@ def _demo(args: argparse.Namespace) -> int:
     result = asyncio.run(load_demo(db, Sandbox(s.sandbox_url, allow_local=s.sandbox_local)))
     print(json.dumps(result))
     return 0 if result.get("ok") else 1
+
+
+def _stand_in(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from evalbench.standin import banner, create_app
+
+    print(banner(args.host, args.port), flush=True)
+    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
+    return 0
 
 
 def parse_model_spec(spec: str) -> dict:
@@ -192,6 +203,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("demo", help="load the demo workspace into the data directory")
     p.set_defaults(func=_demo)
+
+    p = sub.add_parser("stand-in", help="serve five stand-in models that replay the demo's scripted triage answers, to try `run` with no key")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8486)
+    p.set_defaults(func=_stand_in)
 
     p = sub.add_parser("run", help="run a suite headless, print pass rates and the model to use")
     p.add_argument("suite", help="a suite file, or the id of a suite in the database")

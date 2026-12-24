@@ -26,6 +26,10 @@ const ROUTES: { path: string; shows: RegExp }[] = [
   { path: 'no/such/page', shows: /No such page/ },
 ];
 
+// A day of the calendar, as a page might print it: "Jan 5", "March 3rd", "2030-01-05", "1/5/2030".
+const A_DATE =
+  /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/;
+
 /**
  * Everything that would tell a visitor the demo is broken: an error in the console, an exception,
  * a request that failed or was refused. One thing is expected and let through: the host answers a
@@ -85,12 +89,20 @@ test('every screen loads from a deep link, with nothing wrong and nothing runnin
     await settled(page);
     await expect(page.getByText(shows).first(), path).toBeVisible();
     await fits(page);
-    // One quiet notice on every screen: sample data, nothing saved, where the source is.
+    // One quiet notice on every screen: the data is scripted, nothing is saved, where the source
+    // is. It is read as a visitor reads it, so words hidden at this width do not count.
     const notice = page.getByRole('complementary', { name: 'About this demo' });
     await expect(notice, path).toBeInViewport({ ratio: 1 });
-    await expect(notice).toContainText('Sample data');
-    await expect(notice).toContainText('Nothing is saved');
+    const said = (await notice.locator('p').innerText()).replace(/\s+/g, ' ').trim();
+    expect(said, path).toBe(
+      page.viewportSize()!.width >= 1024
+        ? 'Demo. Sample data in your browser: scripted answers and scripted judges, and new runs replay them. Nothing is saved.'
+        : 'Demo. Scripted data. Nothing is saved.',
+    );
     await expect(notice.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute('href', 'https://github.com/gallowforge/evalbench');
+    // Time is told from now ("5 hours ago") and no screen names a day, so a picture of the demo
+    // carries no date. The sample data moves with the visitor's clock; a printed day would too.
+    expect((await page.locator('body').innerText()).match(A_DATE), `${path} prints a date`).toBeNull();
     expect(problems, path).toEqual([]);
   }
 });
