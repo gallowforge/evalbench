@@ -378,6 +378,6 @@ The Python core is also mutation-tested: `make mutation` changes it one small st
 
 ## Security, changelog and licence
 
-Report a vulnerability as described in [SECURITY.md](SECURITY.md). Changes are in the [changelog](CHANGELOG.md). Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up, test and send one. Evalbench is released under the [MIT licence](LICENSE).
+The security model is in [SECURITY.md](SECURITY.md). Changes are in the [changelog](CHANGELOG.md). This project is shared as it is. It takes no issues or pull requests, and there is no support. The licence is MIT, so you are free to copy it and change it. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up and test your own copy. Evalbench is released under the [MIT licence](LICENSE).
 
 Made by [Ali Husain](https://gallowforge.dev).

@@ -1,11 +1,9 @@
 name: Mutation testing
 
-# Not part of CI on a push: it runs once a week and on request, and fails if the score drops
+# Not part of CI on a push: it runs on request, and fails if the score drops
 # under the bar in the Makefile. docs/mutation-testing.md says what it covers.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "23 4 * * 1"
 
 permissions:
   contents: read

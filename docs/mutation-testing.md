@@ -82,8 +82,8 @@ The three that timed out are endless loops (two in the fit's step halving, one i
 
 The largest group in the fit is the test `size < tolerance` and the slack around it. Reading those showed one more fault: when one model had won about 8,000 judgements against another and lost none, the last steps were rounding noise of a few `1e-10`, just above the tolerance, and a fit that had reached its maximum was returned as not converged. The fit now recognises that, and the [changelog](../CHANGELOG.md) has the details.
 
-## The weekly run
+## The run on GitHub
 
-[`.github/workflows/mutation.yml`](../.github/workflows/mutation.yml) runs `make mutation` every Monday and when it is started by hand, and keeps `mutants/report.txt` as an artifact. It is not part of CI on a push. It fails when the score is under 95%, the bar set as `MUTATION_MIN` in the [`Makefile`](../Makefile): a little under today's score, so a change that adds code without tests for it shows up within a week.
+[`.github/workflows/mutation.yml`](../.github/workflows/mutation.yml) runs `make mutation` when it is started by hand, and keeps `mutants/report.txt` as an artifact. It is not part of CI on a push. It fails when the score is under 95%, the bar set as `MUTATION_MIN` in the [`Makefile`](../Makefile): a little under today's score, so a change that adds code without tests for it shows up in the next run.
 
 A new survivor is either a missing test or a ninth group for the table above. Write the test, or add the line that says why not.

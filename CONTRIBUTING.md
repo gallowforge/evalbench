@@ -1,10 +1,8 @@
-# Contributing to Evalbench
+# Working on your own copy
 
 Evalbench names the cheapest model that is good enough for your own job, and shows the proof.
 
-Bug reports, fixes and pull requests are welcome. So are new check types, clearer error messages, support for another platform or browser, and anything that makes a number on the verdict page easier to check by hand. For a change that adds a feature or moves a number the verdict uses, open an issue first, so the rule is agreed before the code is written.
-
-Some things Evalbench will not take, because the README promises the opposite:
+Some things are left out on purpose, because the README promises the opposite:
 
 - storing the value of an API key, or sending a key anywhere but its own provider;
 - looking a price up, or calling a model with no price the cheapest;
@@ -12,6 +10,8 @@ Some things Evalbench will not take, because the README promises the opposite:
 - telemetry, or fonts and scripts loaded from another server;
 - running model-written code outside the sandbox without the user opting in;
 - a model's name on the judging screen.
+
+This project is shared as it is. It takes no issues or pull requests, and there is no support. The licence is MIT, so you are free to copy it and change it.
 
 ## What you need
 
@@ -114,7 +114,7 @@ make mutation                              # one worker for every core
 make mutation MUTFLAGS=--max-children=3    # three at a time
 ```
 
-It prints the score for each module and writes `.mutation/tree/mutants/report.txt`, with the change behind every mutant that was not caught, and it fails when the score is under the bar in the `Makefile`. A full run takes about a quarter of an hour on a desktop machine; a run that is stopped carries on where it left off. It is not part of `make verify` or of CI on a push: a workflow runs it once a week and on request.
+It prints the score for each module and writes `.mutation/tree/mutants/report.txt`, with the change behind every mutant that was not caught, and it fails when the score is under the bar in the `Makefile`. A full run takes about a quarter of an hour on a desktop machine; a run that is stopped carries on where it left off. It is not part of `make verify` or of CI on a push: a workflow runs it on request.
 
 **A changed step can delete files.** The run executes code that nobody has read, with your rights. So it happens in a sandbox, [scripts/mutation-sandbox.sh](scripts/mutation-sandbox.sh): the file system is read-only, `/tmp` and every home folder are private and empty, there is no network, and the one folder it can change is a copy of the clone in `.mutation/tree/`. That needs Linux with bubblewrap installed. Where there is no sandbox, macOS included, `make mutation` refuses to start; run the `mutation` workflow in your fork instead. Do not run mutmut without the sandbox.
 
@@ -130,22 +130,16 @@ Every push and pull request runs three jobs ([`.github/workflows/ci.yml`](.githu
 
 `make verify` is the first two. The third needs Docker and runs only in CI.
 
-## Before a change is merged
+## Before you keep a change
 
 - **A test that fails without it.** A fix comes with the test that would have caught the bug. A new rule or message comes with a case worked by hand.
 - **`make verify` passes.**
-- **The words are still true.** The README, [docs/statistics.md](docs/statistics.md) and the comments in [`examples/suite-template.yaml`](examples/suite-template.yaml) describe what the code does. If you change what it does, change them in the same pull request. The README's test table states how many tests each suite holds: update it when you add one.
+- **The words are still true.** The README, [docs/statistics.md](docs/statistics.md) and the comments in [`examples/suite-template.yaml`](examples/suite-template.yaml) describe what the code does. If you change what it does, change them at the same time. The README's test table states how many tests each suite holds: update it when you add one.
 - **A line in [CHANGELOG.md](CHANGELOG.md)**, under `Unreleased` at the top, saying what changed for someone who uses Evalbench. Add the heading if it is not there.
 - **Formatting.** Ruff for Python (`.venv/bin/ruff check --fix evalbench tests`), Prettier for the web app (`npm --prefix web run format`).
 
-Keep a pull request to one change. Commit messages here are plain sentences that say what is now true, such as `Model-written code cannot open a socket`.
-
-## Bugs and security
-
-Report a bug as a [GitHub issue](https://github.com/gallowforge/evalbench/issues) with the version (`evalbench --version`), how you run it (Docker or not, the operating system), what you did, what you expected and what happened. A suite file or an answer that shows the problem helps most; remove anything private from it first.
-
-Do not open an issue for a vulnerability. [SECURITY.md](SECURITY.md) says how to report one and what counts.
+Commit messages here are plain sentences that say what is now true, such as `Model-written code cannot open a socket`.
 
 ## Licence
 
-Evalbench is released under the [MIT licence](LICENSE). By contributing, you agree that your contribution is released under the same licence.
+Evalbench is released under the [MIT licence](LICENSE).
